@@ -116,7 +116,7 @@ Build work is complete; what's left needs the owner (see checklist below). Next 
 | 4 | Razorpay: activate account, Subscriptions + International; create the 8 Plus plans below; add keys + webhook; link each plan id (README "Payments") | Razorpay, Vercel, SQL editor | Selling Plus |
 | 5 | ~~Decide Plus prices~~ **Decided 20 Nov:** ₹499/mo, ₹2,099/6 mo; $9.99/mo, $41.99/6 mo; €9.99/mo, €41.99/6 mo; £8.99/mo, £37.99/6 mo. Stored in `plan_prices`, inactive until linked | Done | — |
 | 6 | Google sign-in (optional), then `NEXT_PUBLIC_AUTH_PROVIDERS=google` | Google Cloud, Supabase, Vercel | Google button |
-| 6a | Add `GIPHY_API_KEY` (developers.giphy.com → Create an API key → API; free) in Vercel, then redeploy | Vercel | GIF button in chat |
+| ~~6a~~ | **Done 30 Nov** — Add `GIPHY_API_KEY` (developers.giphy.com → Create an API key → API; free) in Vercel, then redeploy | Vercel | GIF button in chat |
 | ~~7~~ | **Done 24 Nov** — Set `NEXT_PUBLIC_BUSINESS_NAME`, `NEXT_PUBLIC_BUSINESS_ADDRESS`, `NEXT_PUBLIC_SUPPORT_EMAIL` | Vercel | Business details on /contact and /refunds (Razorpay review), support address in emails |
 | 8 | Lawyer + CA: finalise Terms/Privacy, refund policy, grievance officer, GST LUT, EU OSS/UK VAT, EU/UK representatives, sanctions list | External | Launch compliance |
 | 9 | **Decided 20 Nov:** UK stays open but is not marketed; choose an age-assurance provider before any UK promotion (G2) | You | UK marketing |
