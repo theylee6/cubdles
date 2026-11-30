@@ -13,7 +13,8 @@ type SecretName =
   | "RESEND_API_KEY"
   | "RAZORPAY_KEY_SECRET"
   | "RAZORPAY_WEBHOOK_SECRET"
-  | "VAPID_PRIVATE_KEY";
+  | "VAPID_PRIVATE_KEY"
+  | "GIPHY_API_KEY";
 
 function secret(name: SecretName, minLength: number): string | undefined {
   const v = cleanValue(process.env[name]);
@@ -39,4 +40,6 @@ export const serverEnv = {
   RAZORPAY_WEBHOOK_SECRET: secret("RAZORPAY_WEBHOOK_SECRET", 8),
   VAPID_PRIVATE_KEY: secret("VAPID_PRIVATE_KEY", 20),
   VAPID_SUBJECT: cleanValue(process.env.VAPID_SUBJECT) ?? "https://cubdles.com",
+  /** GIPHY API key for the GIF picker (developers.giphy.com). GIFs are hidden until it's set. */
+  GIPHY_API_KEY: secret("GIPHY_API_KEY", 16),
 } as const;

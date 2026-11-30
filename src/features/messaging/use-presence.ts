@@ -13,19 +13,31 @@ const TYPING_SHOWN_FOR_MS = 5000;
  * (only the two people in an active match may join; enforced by database policies).
  * You only appear online if you share your online status; typing is sent only while you type.
  */
+export type ChatSignal =
+  | { kind: "reaction"; messageId: string }
+  | { kind: "plan" }
+  | { kind: "comfort" };
+
 export function usePresence({
   matchId,
   meId,
   otherId,
   shareOnline,
   enabled,
+  onSignal,
 }: {
   matchId: string;
   meId: string;
   otherId: string;
   shareOnline: boolean;
   enabled: boolean;
+  /** Small "something changed, refetch it" notes from the other person (never content). */
+  onSignal?: (signal: ChatSignal) => void;
 }) {
+  const onSignalRef = useRef(onSignal);
+  useEffect(() => {
+    onSignalRef.current = onSignal;
+  }, [onSignal]);
   const [otherOnline, setOtherOnline] = useState(false);
   const [otherTyping, setOtherTyping] = useState(false);
   const channelRef = useRef<RealtimeChannel | null>(null);
@@ -59,6 +71,10 @@ export function usePresence({
             () => setOtherTyping(false),
             TYPING_SHOWN_FOR_MS,
           );
+        })
+        .on("broadcast", { event: "signal" }, ({ payload }) => {
+          const p = payload as { from?: string; signal?: ChatSignal };
+          if (p?.from === otherId && p.signal) onSignalRef.current?.(p.signal);
         })
         .on("broadcast", { event: "stopped" }, ({ payload }) => {
           if ((payload as { from?: string })?.from === otherId)
@@ -100,5 +116,17 @@ export function usePresence({
     });
   }, [meId]);
 
-  return { otherOnline, otherTyping, notifyTyping, notifyStopped };
+  /** Tell the other person's screen to refresh something (reactions, date plan, comfort check). */
+  const signal = useCallback(
+    (sig: ChatSignal) => {
+      void channelRef.current?.send({
+        type: "broadcast",
+        event: "signal",
+        payload: { from: meId, signal: sig },
+      });
+    },
+    [meId],
+  );
+
+  return { otherOnline, otherTyping, notifyTyping, notifyStopped, signal };
 }

@@ -18,10 +18,12 @@ export async function proxy(request: NextRequest) {
   const stepMatch = request.nextUrl.pathname.match(/^\/onboarding\/([^/]+)\/?$/);
   const editMatch = request.nextUrl.pathname.match(/^\/app\/me\/edit\/([^/]+)\/?$/);
   const idMatch = request.nextUrl.pathname.match(/^\/(?:app\/matches|app\/profile|admin\/reports)\/([^/]+)\/?$/);
+  const shareMatch = request.nextUrl.pathname.match(/^\/d\/([^/]+)\/?$/);
   if (
     (stepMatch && !isStepSlug(decodeURIComponent(stepMatch[1]))) ||
     (editMatch && !isEditSection(decodeURIComponent(editMatch[1]))) ||
-    (idMatch && !UUID.test(idMatch[1]))
+    (idMatch && !UUID.test(idMatch[1])) ||
+    (shareMatch && !/^[A-Za-z0-9_-]{32,64}$/.test(shareMatch[1]))
   ) {
     return NextResponse.rewrite(new URL("/_not-found", request.url), { status: 404 });
   }

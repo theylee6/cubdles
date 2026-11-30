@@ -13,6 +13,8 @@ export const LIMITS = {
   resetIp: { bucket: "reset_ip", max: 10, windowSeconds: 3600 },
   contactIp: { bucket: "contact_ip", max: 5, windowSeconds: 3600 },
   exportUser: { bucket: "export_user", max: 5, windowSeconds: 3600 },
+  gifSearchUser: { bucket: "gif_search_user", max: 60, windowSeconds: 60 },
+  chatUploadUser: { bucket: "chat_upload_user", max: 30, windowSeconds: 600 },
 } satisfies Record<string, Limit>;
 
 export function hashKey(value: string): string {

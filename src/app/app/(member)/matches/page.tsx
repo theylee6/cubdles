@@ -1,7 +1,8 @@
 import { Suspense } from "react";
-import { PageHeader, PageSkeleton } from "@/features/member/page-header";
+import { PageSkeleton } from "@/features/member/page-header";
 import { ConversationList } from "@/features/messaging/components/conversation-list";
 import { LiveRefresh } from "@/features/messaging/components/live-refresh";
+import { MessengerShell } from "@/features/messaging/components/messenger-shell";
 import { getConversations, getMemberTimeZone } from "@/features/messaging/data";
 import { requireActiveMember } from "@/lib/auth/member";
 
@@ -23,14 +24,15 @@ async function Matches() {
   ]);
   return (
     <>
-      <PageHeader
-        title="Matches"
-        subtitle="People who said yes too. Pick up a conversation or start a new one."
-      />
-      <ConversationList
-        items={items}
-        nowIso={new Date().toISOString()}
-        timeZone={timeZone}
+      <MessengerShell
+        mode="list"
+        list={
+          <ConversationList
+            items={items}
+            nowIso={new Date().toISOString()}
+            timeZone={timeZone}
+          />
+        }
       />
       <LiveRefresh />
     </>

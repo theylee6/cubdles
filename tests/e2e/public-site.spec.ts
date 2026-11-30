@@ -142,3 +142,23 @@ test("server endpoints reject forged calls", async ({ request }) => {
   const exportData = await request.get("/api/me/export");
   expect(exportData.status()).toBe(401);
 });
+
+test("shared-date links: malformed ones 404, unknown or expired ones explain themselves", async ({ page }) => {
+  const bad = await page.goto("/d/short");
+  expect(bad?.status()).toBe(404);
+  await page.goto("/d/" + "a".repeat(32));
+  await expect(page.getByRole("heading", { name: /isn.t active/i })).toBeVisible();
+  const robots = await page.locator('meta[name="robots"]').getAttribute("content");
+  expect(robots).toMatch(/noindex/);
+});
+
+test("GIF search is for signed-in members only", async ({ request }) => {
+  const res = await request.get("/api/gifs?q=hug");
+  expect(res.status()).toBe(401);
+});
+
+test("the microphone is allowed for voice notes and GIPHY images are permitted", async ({ request }) => {
+  const res = await request.get("/");
+  expect(res.headers()["permissions-policy"]).toContain("microphone=(self)");
+  expect(res.headers()["content-security-policy"]).toContain("https://*.giphy.com");
+});

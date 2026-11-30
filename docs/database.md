@@ -141,6 +141,22 @@ Functions: `discover`, `profile_cards`, `swipe`, `undo_last_pass`, `unmatch`, `l
 | `notification_outbox.channel`, `notification_settings.push_*`, `push_subscriptions` | Web push alongside email |
 | `save_push_subscription`, `set_push_settings`, `push_targets`, `push_result` | Device registration (members) and sending (server only) |
 
+## Migrations 17–19 — messenger v2, dates, comfort check
+
+| Object | Purpose |
+| --- | --- |
+| `messages.kind/reply_to_id/media_path/media/unsent_at` | Voice, photo, GIF, replies, unsend |
+| `private.unsent_messages` | Original content of unsent messages, for moderators only |
+| bucket `chat-media` (private) | Uploads into `<match>/<sender>/…`; members never read directly — the app signs links after `chat_media_allowed()` |
+| `message_reactions` | One reaction per person per message (7 allowed emojis); live refresh via the private chat channel |
+| `conversation_settings` | Mute (notifications skipped) and hide per member |
+| `matches.unmatch_feedback` | Optional reason when unmatching |
+| `send_message(…, kind, reply_to, media_path, media)` | Validates each kind; photos need 3 messages from each person (`private.photos_unlocked`) |
+| `unsend_message`, `react_to_message`, `set_conversation_settings`, `chat_state`, `my_conversations` (+kind, muted, hidden) | Member RPCs |
+| `date_plans`, `propose_date`, `respond_to_date`, `cancel_date` | One live plan per match; both confirm |
+| `date_shares`, `create_date_share`, `revoke_date_share`, `shared_date` (server only) | Share my date links, expire the day after |
+| `comfort_answers`, `save_comfort_check`, `comfort_check` | Answers are never readable directly; only the overlap is returned once both answered |
+
 ## Coming in later migrations
 
 Messaging, notifications, billing (`subscriptions`, `payments`, `payment_events`, `refunds`), trust (`reports`, `verifications`, `moderation_actions`, `appeals`, `risk_signals`), analytics — as in the Phase 1 plan.

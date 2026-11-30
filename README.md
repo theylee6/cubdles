@@ -49,6 +49,10 @@ The site runs without Supabase configured: public pages work, and anything that 
    ```
 8. Copy the project URL, the **publishable** key (`sb_publishable_…`) and the **secret** key into `.env.local` and Vercel (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`).
 
+## GIFs in chat
+
+Set `GIPHY_API_KEY` (free key from developers.giphy.com). The key stays on the server (`/api/gifs`); the GIF button only appears when it is set.
+
 ## Database types
 
 `src/lib/supabase/database.types.ts` is generated: `supabase gen types typescript --project-id babfmifxyjmesfebzewa > src/lib/supabase/database.types.ts` after each migration.

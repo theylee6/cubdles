@@ -9,32 +9,77 @@ import {
   useMemo,
   useRef,
   useState,
-  useTransition,
-  type FormEvent,
-  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
 } from "react";
-import { ArrowLeft, Ban, HeartOff, SendHorizontal } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowLeft,
+  BadgeCheck,
+  BellOff,
+  CalendarHeart,
+  Copy,
+  EyeOff,
+  Flag,
+  HeartHandshake,
+  MoreHorizontal,
+  Reply,
+  ShieldCheck,
+  Smile,
+  Undo2,
+  User,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { blockAction, unmatchAction } from "@/features/discovery/actions";
+import { Menu, Sheet } from "@/components/ui/sheet";
 import { ReportButton } from "@/features/safety/components/report-dialog";
 import { isSupabaseConfigured } from "@/lib/env";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import {
+  chatStateAction,
+  comfortAction,
+  datePlanAction,
   loadEarlierAction,
   loadNewerAction,
   markReadAction,
+  messageAction,
+  reactAction,
+  reactionsForMessageAction,
+  sendMediaAction,
   sendMessageAction,
+  setConversationSettingsAction,
+  unsendAction,
 } from "../actions";
 import {
-  MAX_MESSAGE_LENGTH,
   groupByDay,
   mergeMessages,
   normalizeTimestamp,
   timeLabel,
 } from "../copy";
-import { usePresence } from "../use-presence";
-import type { ChatMessage, Message } from "../types";
+import { contactAlertText, scanMessage } from "../safety-scan";
+import {
+  REACTIONS,
+  type ChatMessage,
+  type ChatState,
+  type ComfortState,
+  type DatePlan,
+  type GifMedia,
+  type Message,
+  type Reaction,
+} from "../types";
+import { usePresence, type ChatSignal } from "../use-presence";
+import { ComfortCheckSheet } from "./comfort-check";
+import { Composer } from "./composer";
+import { DatePlanBanner, PlanDateSheet } from "./date-plan";
+import {
+  GifBubble,
+  messageSnippet,
+  PhotoBubble,
+  ReactionRow,
+  ReplyQuote,
+  SafetyNote,
+  VoicePlayer,
+} from "./message-parts";
+import { SafetySheet } from "./safety-sheet";
 
 export type ChatProps = {
   matchId: string;
@@ -44,10 +89,18 @@ export type ChatProps = {
     name: string;
     photoUrl: string | null;
     age: number | null;
+    verified: boolean;
   };
   initialMessages: Message[];
   initialHasMore: boolean;
   initialSeenAt: string | null;
+  initialLastReadAt?: string | null;
+  initialReactions?: Reaction[];
+  initialState?: ChatState | null;
+  initialPlan?: DatePlan | null;
+  initialComfort?: ComfortState | null;
+  openers?: string[];
+  gifsEnabled?: boolean;
   timeZone: string;
   nowIso: string;
   /** Turn off live updates (used by the development preview). */
@@ -57,8 +110,10 @@ export type ChatProps = {
 };
 
 const POLL_MS = 15_000;
+const UNSEND_WINDOW_MS = 15 * 60_000;
+const FOREVER = "2100-01-01T00:00:00.000Z";
 
-/** One conversation: history, live delivery, optimistic sending, read receipts, unmatch and block. */
+/** One conversation: live delivery, rich messages, reactions, replies, dates, safety. */
 export function Chat({
   matchId,
   meId,
@@ -66,43 +121,107 @@ export function Chat({
   initialMessages,
   initialHasMore,
   initialSeenAt,
+  initialLastReadAt = null,
+  initialReactions = [],
+  initialState = null,
+  initialPlan = null,
+  initialComfort = null,
+  openers = [],
+  gifsEnabled = false,
   timeZone,
   nowIso,
   live = true,
   shareOnline = true,
 }: ChatProps) {
   const router = useRouter();
-  const { otherOnline, otherTyping, notifyTyping, notifyStopped } = usePresence(
-    {
+  const [messages, setMessages] = useState<ChatMessage[]>(() =>
+    initialMessages.map((m) => ({ ...m, status: "sent" })),
+  );
+  const [reactions, setReactions] = useState<Reaction[]>(initialReactions);
+  const [hasMore, setHasMore] = useState(initialHasMore);
+  const [seenAt, setSeenAt] = useState<string | null>(initialSeenAt);
+  const [chatState, setChatState] = useState<ChatState | null>(initialState);
+  const [plan, setPlan] = useState<DatePlan | null>(initialPlan);
+  const [comfort, setComfort] = useState<ComfortState | null>(initialComfort);
+  const [error, setError] = useState<string | null>(null);
+  const [closed, setClosed] = useState(false);
+  const [loadingEarlier, setLoadingEarlier] = useState(false);
+  const [replyToId, setReplyToId] = useState<string | null>(null);
+  const [revealed, setRevealed] = useState<Set<string>>(() => new Set());
+  const [dismissed, setDismissed] = useState<Set<string>>(() => new Set());
+  const [actionsFor, setActionsFor] = useState<string | null>(null);
+  const [lightbox, setLightbox] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<null | "safety" | "plan" | "comfort">(
+    null,
+  );
+  const [report, setReport] = useState<{ messageId?: string } | null>(null);
+  const [insert, setInsert] = useState<{ text: string; nonce: number } | null>(
+    null,
+  );
+  const [showJump, setShowJump] = useState(false);
+  const [mutedUntil, setMutedUntil] = useState<string | null>(
+    initialState?.muted_until ?? null,
+  );
+  const [unreadFrom] = useState<string | null>(initialLastReadAt);
+
+  const listRef = useRef<HTMLDivElement>(null);
+  const stickToBottom = useRef(true);
+  const preserveFrom = useRef<number | null>(null);
+  const pendingMedia = useRef(new Map<string, FormData>());
+  const latestRef = useRef<string | null>(
+    initialMessages.at(-1)?.created_at ?? null,
+  );
+  const longPress = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const confirmed = useMemo(
+    () => messages.filter((m) => m.status === "sent"),
+    [messages],
+  );
+  const byId = useMemo(
+    () => new Map(messages.map((m) => [m.id, m])),
+    [messages],
+  );
+  const latestConfirmed = confirmed.at(-1)?.created_at ?? null;
+  useEffect(() => {
+    latestRef.current = latestConfirmed;
+  }, [latestConfirmed]);
+
+  const photosUnlocked = Boolean(chatState?.photos_unlocked);
+  const unlockedRef = useRef(photosUnlocked);
+  useEffect(() => {
+    unlockedRef.current = photosUnlocked;
+  }, [photosUnlocked]);
+
+  const refreshState = useCallback(async () => {
+    const s = await chatStateAction(matchId);
+    if (s) setChatState(s);
+  }, [matchId]);
+
+  const onSignal = useCallback(
+    (sig: ChatSignal) => {
+      if (sig.kind === "reaction")
+        void reactionsForMessageAction(matchId, sig.messageId).then((rs) =>
+          setReactions((cur) => [
+            ...cur.filter((r) => r.message_id !== sig.messageId),
+            ...rs,
+          ]),
+        );
+      if (sig.kind === "plan") void datePlanAction(matchId).then(setPlan);
+      if (sig.kind === "comfort")
+        void comfortAction(matchId).then((c) => c && setComfort(c));
+    },
+    [matchId],
+  );
+
+  const { otherOnline, otherTyping, notifyTyping, notifyStopped, signal } =
+    usePresence({
       matchId,
       meId,
       otherId: other.id,
       shareOnline,
       enabled: live,
-    },
-  );
-  const [messages, setMessages] = useState<ChatMessage[]>(() =>
-    initialMessages.map((m) => ({ ...m, status: "sent" })),
-  );
-  const [hasMore, setHasMore] = useState(initialHasMore);
-  const [seenAt, setSeenAt] = useState<string | null>(initialSeenAt);
-  const [draft, setDraft] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [closed, setClosed] = useState(false);
-  const [loadingEarlier, startEarlier] = useTransition();
-  const [acting, startActing] = useTransition();
-  const listRef = useRef<HTMLDivElement>(null);
-  const stickToBottom = useRef(true);
-  const preserveFrom = useRef<number | null>(null);
-  const latestRef = useRef<string | null>(
-    initialMessages.at(-1)?.created_at ?? null,
-  );
-
-  const confirmed = messages.filter((m) => m.status === "sent");
-  const latestConfirmed = confirmed.at(-1)?.created_at ?? null;
-  useEffect(() => {
-    latestRef.current = latestConfirmed;
-  }, [latestConfirmed]);
+      onSignal,
+    });
 
   // ---------- scrolling ----------
   useLayoutEffect(() => {
@@ -114,13 +233,28 @@ export function Chat({
     } else if (stickToBottom.current) {
       el.scrollTop = el.scrollHeight;
     }
-  }, [messages]);
+  }, [messages, plan]);
 
   function onScroll() {
     const el = listRef.current;
-    if (el)
-      stickToBottom.current =
-        el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    if (!el) return;
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+    stickToBottom.current = atBottom;
+    if (atBottom) setShowJump(false);
+  }
+
+  function jumpToLatest() {
+    const el = listRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    stickToBottom.current = true;
+    setShowJump(false);
+  }
+
+  function scrollToMessage(id: string) {
+    const el = document.getElementById(`msg-${id}`);
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    el?.classList.add("ring-2", "ring-clay");
+    setTimeout(() => el?.classList.remove("ring-2", "ring-clay"), 1200);
   }
 
   // ---------- receiving ----------
@@ -130,21 +264,40 @@ export function Chat({
       setMessages((cur) =>
         mergeMessages(
           cur,
-          incoming.map((m) => ({
-            ...m,
-            created_at: normalizeTimestamp(m.created_at),
-            status: "sent" as const,
-          })),
+          incoming.map((m) => {
+            const prev = cur.find(
+              (x) => x.id === m.id || x.client_id === m.client_id,
+            );
+            return {
+              ...m,
+              created_at: normalizeTimestamp(m.created_at),
+              unsent_at: m.unsent_at ? normalizeTimestamp(m.unsent_at) : null,
+              // Keep a signed link (or local preview) we already have.
+              media_url:
+                m.media_url ??
+                (m.media_path === prev?.media_path ? prev?.media_url : null),
+              local_url: prev?.local_url ?? null,
+              status: "sent" as const,
+            };
+          }),
         ),
       );
-      if (
-        incoming.some((m) => m.sender_id !== meId) &&
-        document.visibilityState === "visible"
-      )
+      const fromThem = incoming.some((m) => m.sender_id !== meId);
+      // Recheck the photo unlock as the conversation grows.
+      if (!unlockedRef.current && live) void refreshState();
+      if (fromThem && !stickToBottom.current) setShowJump(true);
+      if (fromThem && document.visibilityState === "visible")
         void markReadAction(matchId);
     },
-    [matchId, meId],
+    [matchId, meId, live, refreshState],
   );
+
+  // A clock for time-based UI (unsend window, mute), ticking twice a minute.
+  const [nowMs, setNowMs] = useState(() => Date.parse(nowIso));
+  useEffect(() => {
+    const t = setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
 
   const catchUp = useCallback(async () => {
     const after = latestRef.current;
@@ -176,6 +329,31 @@ export function Chat({
             filter: `match_id=eq.${matchId}`,
           },
           (payload) => receive([payload.new as Message]),
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "UPDATE",
+            schema: "public",
+            table: "messages",
+            filter: `match_id=eq.${matchId}`,
+          },
+          (payload) => {
+            const m = payload.new as Message;
+            receive([m]);
+            if (m.unsent_at)
+              setReactions((cur) => cur.filter((r) => r.message_id !== m.id));
+          },
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "date_plans",
+            filter: `match_id=eq.${matchId}`,
+          },
+          () => void datePlanAction(matchId).then(setPlan),
         )
         .on(
           "postgres_changes",
@@ -228,23 +406,47 @@ export function Chat({
   }, [live, matchId, other.id, receive, catchUp]);
 
   // ---------- sending ----------
-  async function deliver(msg: ChatMessage) {
-    const r = await sendMessageAction(matchId, msg.body, msg.client_id);
+  function pendingBase(
+    clientId: string,
+  ): Omit<ChatMessage, "kind" | "body" | "media" | "media_path"> {
+    return {
+      id: `local-${clientId}`,
+      match_id: matchId,
+      sender_id: meId,
+      client_id: clientId,
+      reply_to_id: replyToId,
+      unsent_at: null,
+      // Sorts after everything confirmed until the server assigns the real time.
+      created_at: new Date(
+        Math.max(Date.now(), Date.parse(latestRef.current ?? nowIso) + 1),
+      ).toISOString(),
+      status: "sending",
+    };
+  }
+
+  function settle(
+    clientId: string,
+    r: Awaited<ReturnType<typeof sendMessageAction>>,
+  ) {
     if (r.ok) {
-      setMessages((cur) =>
-        mergeMessages(cur, [
+      pendingMedia.current.delete(clientId);
+      setMessages((cur) => {
+        const prev = cur.find((m) => m.client_id === clientId);
+        return mergeMessages(cur, [
           {
             ...r.message,
             created_at: normalizeTimestamp(r.message.created_at),
+            local_url: prev?.local_url ?? null,
             status: "sent",
           },
-        ]),
-      );
+        ]);
+      });
       setError(null);
+      if (!unlockedRef.current) void refreshState();
     } else {
       setMessages((cur) =>
         cur.map((m) =>
-          m.client_id === msg.client_id ? { ...m, status: "failed" } : m,
+          m.client_id === clientId ? { ...m, status: "failed" } : m,
         ),
       );
       setError(r.message);
@@ -253,35 +455,76 @@ export function Chat({
         r.code === "recipient_unavailable"
       )
         setClosed(true);
+      if (r.code === "photos_locked") void refreshState();
     }
   }
 
-  function send(event?: FormEvent) {
-    event?.preventDefault();
-    const body = draft.trim();
-    if (!body || closed) return;
-    if (body.length > MAX_MESSAGE_LENGTH)
-      return setError(
-        `Messages can be up to ${MAX_MESSAGE_LENGTH.toLocaleString("en")} characters.`,
-      );
-    const clientId = crypto.randomUUID();
-    const pending: ChatMessage = {
-      id: `local-${clientId}`,
-      match_id: matchId,
-      sender_id: meId,
-      body,
-      client_id: clientId,
-      // Sorts after everything confirmed until the server assigns the real time.
-      created_at: new Date(
-        Math.max(Date.now(), Date.parse(latestRef.current ?? nowIso) + 1),
-      ).toISOString(),
-      status: "sending",
-    };
+  function queue(
+    msg: ChatMessage,
+    run: () => Promise<Awaited<ReturnType<typeof sendMessageAction>>>,
+  ) {
     stickToBottom.current = true;
-    setDraft("");
     notifyStopped();
-    setMessages((cur) => [...cur, pending]);
-    void deliver(pending);
+    setReplyToId(null);
+    setMessages((cur) => [...cur, msg]);
+    void run().then((r) => settle(msg.client_id, r));
+  }
+
+  function sendText(body: string) {
+    const clientId = crypto.randomUUID();
+    const replyTo = replyToId;
+    queue(
+      {
+        ...pendingBase(clientId),
+        kind: "text",
+        body,
+        media: null,
+        media_path: null,
+      },
+      () => sendMessageAction(matchId, body, clientId, { replyTo }),
+    );
+  }
+
+  function sendGif(gif: GifMedia) {
+    const clientId = crypto.randomUUID();
+    const replyTo = replyToId;
+    queue(
+      {
+        ...pendingBase(clientId),
+        kind: "gif",
+        body: "",
+        media: gif,
+        media_path: null,
+      },
+      () => sendMessageAction(matchId, "", clientId, { replyTo, gif }),
+    );
+  }
+
+  function sendFile(
+    kind: "voice" | "photo",
+    blob: Blob,
+    extra: { meta?: object; localUrl: string },
+  ) {
+    const clientId = crypto.randomUUID();
+    const fd = new FormData();
+    fd.set("matchId", matchId);
+    fd.set("clientId", clientId);
+    fd.set("kind", kind);
+    if (replyToId) fd.set("replyTo", replyToId);
+    if (extra.meta) fd.set("meta", JSON.stringify(extra.meta));
+    fd.set("file", blob, kind === "voice" ? "voice" : "photo.jpg");
+    pendingMedia.current.set(clientId, fd);
+    queue(
+      {
+        ...pendingBase(clientId),
+        kind,
+        body: "",
+        media: (extra.meta as ChatMessage["media"]) ?? null,
+        media_path: null,
+        local_url: extra.localUrl,
+      },
+      () => sendMediaAction(fd),
+    );
   }
 
   function retry(msg: ChatMessage) {
@@ -290,58 +533,88 @@ export function Chat({
         m.client_id === msg.client_id ? { ...m, status: "sending" } : m,
       ),
     );
-    void deliver(msg);
+    const fd = pendingMedia.current.get(msg.client_id);
+    const run = fd
+      ? sendMediaAction(fd)
+      : sendMessageAction(matchId, msg.body, msg.client_id, {
+          replyTo: msg.reply_to_id,
+          gif: msg.kind === "gif" ? (msg.media as GifMedia) : undefined,
+        });
+    void run.then((r) => settle(msg.client_id, r));
   }
 
-  function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) send(e);
-  }
-
-  function loadEarlier() {
+  async function loadEarlier() {
     const first = confirmed[0]?.created_at;
     if (!first) return;
-    startEarlier(async () => {
-      const r = await loadEarlierAction(matchId, first);
-      preserveFrom.current =
-        (listRef.current?.scrollHeight ?? 0) -
-        (listRef.current?.scrollTop ?? 0);
-      setMessages((cur) =>
-        mergeMessages(
-          cur,
-          r.messages.map((m) => ({ ...m, status: "sent" as const })),
-        ),
-      );
-      setHasMore(r.hasMore);
-    });
+    setLoadingEarlier(true);
+    const r = await loadEarlierAction(matchId, first);
+    preserveFrom.current =
+      (listRef.current?.scrollHeight ?? 0) - (listRef.current?.scrollTop ?? 0);
+    setMessages((cur) =>
+      mergeMessages(
+        cur,
+        r.messages.map((m) => ({ ...m, status: "sent" as const })),
+      ),
+    );
+    setHasMore(r.hasMore);
+    setLoadingEarlier(false);
   }
 
-  // ---------- ending ----------
-  function unmatch() {
-    if (
-      !window.confirm(
-        `Unmatch ${other.name}? Your conversation will be deleted for both of you.`,
-      )
-    )
-      return;
-    startActing(async () => {
-      const r = await unmatchAction(matchId);
-      if (!r.ok) return setError(r.message ?? "That didn't work.");
-      router.push("/app/matches");
-    });
+  // ---------- message actions ----------
+  async function toggleReaction(messageId: string, emoji: string) {
+    const mineNow = reactions.find(
+      (r) => r.message_id === messageId && r.profile_id === meId,
+    );
+    const next = mineNow?.emoji === emoji ? null : emoji;
+    // Optimistic.
+    setReactions((cur) => [
+      ...cur.filter(
+        (r) => !(r.message_id === messageId && r.profile_id === meId),
+      ),
+      ...(next
+        ? [{ message_id: messageId, profile_id: meId, emoji: next }]
+        : []),
+    ]);
+    const r = await reactAction(messageId, next);
+    if (!r.ok) return setError(r.message);
+    setReactions((cur) => [
+      ...cur.filter((x) => x.message_id !== messageId),
+      ...r.reactions,
+    ]);
+    signal({ kind: "reaction", messageId });
   }
 
-  function block() {
-    if (
-      !window.confirm(
-        `Block ${other.name}? You'll be hidden from each other everywhere on Cubdles and this conversation will close.`,
-      )
-    )
-      return;
-    startActing(async () => {
-      const r = await blockAction(other.id);
-      if (!r.ok) return setError(r.message ?? "That didn't work.");
-      router.push("/app/matches");
-    });
+  async function unsend(m: ChatMessage) {
+    setActionsFor(null);
+    const r = await unsendAction(m.id);
+    if (!r.ok) return setError(r.message);
+    receive([r.message]);
+    setReactions((cur) => cur.filter((x) => x.message_id !== m.id));
+  }
+
+  function openActions(id: string) {
+    setActionsFor(id);
+  }
+
+  function startLongPress(e: ReactPointerEvent, id: string) {
+    if (e.pointerType === "mouse") return;
+    longPress.current = setTimeout(() => openActions(id), 450);
+  }
+  function endLongPress() {
+    if (longPress.current) clearTimeout(longPress.current);
+  }
+
+  async function mute(until: string | null) {
+    const r = await setConversationSettingsAction(matchId, until, false);
+    if (!r.ok) return setError(r.message);
+    setMutedUntil(until);
+    setNowMs(Date.now());
+  }
+
+  async function hideChat() {
+    const r = await setConversationSettingsAction(matchId, mutedUntil, true);
+    if (!r.ok) return setError(r.message);
+    router.push("/app/matches");
   }
 
   // "Seen" goes under my latest message that they've read.
@@ -356,18 +629,38 @@ export function Chat({
     return last && lastOverall && last.id === lastOverall.id ? last.id : null;
   }, [seenAt, confirmed, meId]);
 
+  const firstUnreadId = useMemo(() => {
+    if (!unreadFrom) return null;
+    const t = Date.parse(unreadFrom);
+    return (
+      initialMessages.find(
+        (m) => m.sender_id !== meId && Date.parse(m.created_at) > t,
+      )?.id ?? null
+    );
+  }, [unreadFrom, initialMessages, meId]);
+
   const groups = groupByDay(messages, nowIso, timeZone);
-  const remaining = MAX_MESSAGE_LENGTH - draft.length;
+  const muted = Boolean(mutedUntil && Date.parse(mutedUntil) > nowMs);
+  const replyTo = replyToId ? byId.get(replyToId) : null;
+  const actionMsg = actionsFor ? byId.get(actionsFor) : null;
+  const nameOf = (id: string) => (id === meId ? "You" : other.name);
+  const reactionsByMessage = useMemo(() => {
+    const map = new Map<string, Reaction[]>();
+    for (const r of reactions)
+      map.set(r.message_id, [...(map.get(r.message_id) ?? []), r]);
+    return map;
+  }, [reactions]);
 
   return (
     <section
       aria-label={`Conversation with ${other.name}`}
-      className="flex h-[calc(100dvh-9rem)] flex-col md:h-[calc(100dvh-5.5rem)]"
+      className="flex h-full min-h-0 flex-col"
     >
-      <header className="flex items-center gap-3 border-b border-oat pb-3">
+      {/* ---------- header ---------- */}
+      <header className="flex items-center gap-1.5 border-b border-oat px-2 py-2 sm:px-4">
         <Link
           href="/app/matches"
-          className="rounded-full p-2 text-mocha hover:bg-linen"
+          className="rounded-full p-2 text-mocha hover:bg-linen lg:hidden"
           aria-label="Back to matches"
         >
           <ArrowLeft className="size-5" aria-hidden />
@@ -376,205 +669,701 @@ export function Chat({
           href={`/app/profile/${other.id}`}
           className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl p-1 hover:bg-linen"
         >
-          <span className="size-11 shrink-0 overflow-hidden rounded-full bg-linen">
-            {other.photoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={other.photoUrl}
-                alt=""
-                className="size-full object-cover"
+          <span className="relative size-11 shrink-0">
+            <span className="block size-11 overflow-hidden rounded-full bg-linen">
+              {other.photoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={other.photoUrl}
+                  alt=""
+                  className="size-full object-cover"
+                />
+              ) : null}
+            </span>
+            {otherOnline ? (
+              <span
+                className="absolute bottom-0 right-0 size-3 rounded-full bg-sage ring-2 ring-cream"
+                aria-hidden
               />
             ) : null}
           </span>
           <span className="min-w-0">
-            <span className="block truncate font-medium">
+            <span className="flex items-center gap-1 truncate font-medium">
               {other.name}
               {other.age ? `, ${other.age}` : ""}
+              {other.verified ? (
+                <BadgeCheck
+                  className="size-4 shrink-0 text-clay"
+                  aria-label="Photo-verified"
+                />
+              ) : null}
+              {muted ? (
+                <BellOff
+                  className="size-3.5 shrink-0 text-mocha"
+                  aria-label="Muted"
+                />
+              ) : null}
             </span>
             <span className="block text-xs text-mocha">
               {otherTyping ? (
                 <span className="text-clay">typing…</span>
               ) : otherOnline ? (
-                <span className="inline-flex items-center gap-1">
-                  <span className="size-2 rounded-full bg-sage" aria-hidden />{" "}
-                  Online now
-                </span>
+                "Online now"
               ) : (
-                "View profile"
+                "Tap to view profile"
               )}
             </span>
           </span>
         </Link>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={unmatch}
-          disabled={acting}
-          aria-label={`Unmatch ${other.name}`}
+        <button
+          type="button"
+          onClick={() => setSheet("plan")}
+          className="grid size-10 place-items-center rounded-full text-mocha hover:bg-linen"
+          aria-label={`Plan a date with ${other.name}`}
+          title="Plan a date"
         >
-          <HeartOff className="size-4" aria-hidden />
-          <span className="hidden sm:inline">Unmatch</span>
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={block}
-          disabled={acting}
-          aria-label={`Block ${other.name}`}
+          <CalendarHeart className="size-5" aria-hidden />
+        </button>
+        <button
+          type="button"
+          onClick={() => setSheet("safety")}
+          className="grid size-10 place-items-center rounded-full text-mocha hover:bg-linen"
+          aria-label="Safety: report, block or unmatch"
+          title="Safety"
         >
-          <Ban className="size-4" aria-hidden />
-          <span className="hidden sm:inline">Block</span>
-        </Button>
-        {live ? (
-          <ReportButton
-            reportedId={other.id}
-            name={other.name}
-            matchId={matchId}
-            afterBlockHref="/app/matches"
-            triggerVariant="ghost"
-            triggerSize="sm"
-            compact
-          />
-        ) : null}
+          <ShieldCheck className="size-5" aria-hidden />
+        </button>
+        <Menu
+          label="More options"
+          trigger={<MoreHorizontal className="size-5" aria-hidden />}
+          items={[
+            {
+              label: "View profile",
+              icon: <User className="size-4" aria-hidden />,
+              onSelect: () => router.push(`/app/profile/${other.id}`),
+            },
+            {
+              label: "Comfort check",
+              icon: <HeartHandshake className="size-4" aria-hidden />,
+              onSelect: () => setSheet("comfort"),
+            },
+            {
+              label: "Mute for 8 hours",
+              icon: <BellOff className="size-4" aria-hidden />,
+              onSelect: () =>
+                void mute(new Date(Date.now() + 8 * 3_600_000).toISOString()),
+              hidden: muted,
+            },
+            {
+              label: "Mute until I turn it back on",
+              icon: <BellOff className="size-4" aria-hidden />,
+              onSelect: () => void mute(FOREVER),
+              hidden: muted,
+            },
+            {
+              label: "Unmute",
+              icon: <BellOff className="size-4" aria-hidden />,
+              onSelect: () => void mute(null),
+              hidden: !muted,
+            },
+            {
+              label: "Hide chat",
+              icon: <EyeOff className="size-4" aria-hidden />,
+              onSelect: () => void hideChat(),
+            },
+          ]}
+        />
       </header>
 
-      <div
-        ref={listRef}
-        onScroll={onScroll}
-        className="flex-1 overflow-y-auto py-4"
-        role="log"
-        aria-live="polite"
-        aria-relevant="additions"
-      >
-        {hasMore ? (
-          <div className="mb-4 flex justify-center">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={loadEarlier}
-              disabled={loadingEarlier}
+      {plan || (comfort?.other_answered && !comfort.mine) ? (
+        <div className="border-b border-oat px-3 pt-2 sm:px-5">
+          {plan ? (
+            <DatePlanBanner
+              plan={plan}
+              meId={meId}
+              otherName={other.name}
+              timeZone={timeZone}
+              onChange={(p) => {
+                setPlan(p);
+                signal({ kind: "plan" });
+              }}
+              onPlan={() => setSheet("plan")}
+            />
+          ) : null}
+          {comfort?.other_answered && !comfort.mine ? (
+            <button
+              type="button"
+              onClick={() => setSheet("comfort")}
+              className="mb-2 flex w-full items-center gap-3 rounded-2xl bg-sage-soft px-4 py-3 text-left text-sm ring-1 ring-sage/50"
             >
-              {loadingEarlier ? "Loading…" : "Load earlier messages"}
-            </Button>
-          </div>
-        ) : null}
+              <HeartHandshake
+                className="size-5 shrink-0 text-clay"
+                aria-hidden
+              />
+              <span>
+                <span className="font-semibold">
+                  {other.name} did a Comfort check.
+                </span>{" "}
+                Do yours to see what you&rsquo;re both comfortable with.
+              </span>
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
-        {messages.length === 0 ? (
-          <div className="mx-auto mt-10 max-w-xs text-center text-mocha">
-            <p className="font-display text-xl text-cocoa">
-              You matched with {other.name}
-            </p>
-            <p className="mt-2 text-sm">
-              Say hello. A question about their profile is a lovely way to
-              start.
-            </p>
-          </div>
-        ) : null}
+      {/* ---------- messages ---------- */}
+      <div className="relative min-h-0 flex-1">
+        <div
+          ref={listRef}
+          onScroll={onScroll}
+          className="h-full overflow-y-auto px-3 py-3 sm:px-5"
+          role="log"
+          aria-live="polite"
+          aria-relevant="additions"
+        >
+          {hasMore ? (
+            <div className="mb-4 flex justify-center">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void loadEarlier()}
+                disabled={loadingEarlier}
+              >
+                {loadingEarlier ? "Loading…" : "Load earlier messages"}
+              </Button>
+            </div>
+          ) : null}
 
-        {groups.map((g) => (
-          <div key={g.label + g.items[0].id} className="flex flex-col gap-1.5">
-            <p className="my-3 text-center text-xs font-medium text-mocha">
-              {g.label}
-            </p>
-            {g.items.map((m) => {
-              const mine = m.sender_id === meId;
-              return (
-                <div
-                  key={m.client_id}
-                  className={cn(
-                    "flex flex-col",
-                    mine ? "items-end" : "items-start",
-                  )}
-                >
-                  <div
-                    className={cn(
-                      "max-w-[80%] whitespace-pre-wrap break-words rounded-3xl px-4 py-2.5 text-[15px] leading-relaxed",
-                      mine
-                        ? "rounded-br-lg bg-clay text-cream"
-                        : "rounded-bl-lg bg-linen text-cocoa ring-1 ring-oat",
-                      m.status === "sending" && "opacity-70",
-                      m.status === "failed" &&
-                        "bg-blush-soft text-cocoa ring-1 ring-blush",
-                    )}
-                  >
-                    {m.body}
-                  </div>
-                  <p className="mt-0.5 px-2 text-[11px] text-mocha">
-                    {m.status === "sending" ? (
-                      "Sending…"
-                    ) : m.status === "failed" ? (
+          {messages.length === 0 ? (
+            <div className="mx-auto mt-8 flex max-w-sm flex-col items-center gap-4 text-center">
+              <span className="size-20 overflow-hidden rounded-full bg-linen ring-4 ring-blush-soft">
+                {other.photoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={other.photoUrl}
+                    alt=""
+                    className="size-full object-cover"
+                  />
+                ) : null}
+              </span>
+              <div>
+                <p className="font-display text-2xl text-cocoa">
+                  You and {other.name} matched
+                </p>
+                <p className="mt-1 text-sm text-mocha">
+                  Start with something about them. Tap an idea to make it yours.
+                </p>
+              </div>
+              {openers.length ? (
+                <ul className="flex w-full flex-col gap-2">
+                  {openers.map((o) => (
+                    <li key={o}>
                       <button
                         type="button"
-                        onClick={() => retry(m)}
-                        className="font-medium text-clay underline underline-offset-2"
+                        onClick={() =>
+                          setInsert({ text: o, nonce: Date.now() })
+                        }
+                        className="w-full rounded-2xl bg-linen px-4 py-3 text-left text-[15px] ring-1 ring-oat hover:bg-blush-soft"
                       >
-                        Not sent. Tap to retry
+                        {o}
                       </button>
-                    ) : (
-                      <>
-                        <time dateTime={m.created_at}>
-                          {timeLabel(m.created_at, timeZone)}
-                        </time>
-                        {m.id === seenMessageId ? " · Seen" : ""}
-                      </>
-                    )}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        ))}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
+
+          {groups.map((g) => (
+            <div key={g.label + g.items[0].client_id} className="flex flex-col">
+              <p className="my-3 text-center text-xs font-medium text-mocha">
+                {g.label}
+              </p>
+              {g.items.map((m, i) => {
+                const mine = m.sender_id === meId;
+                const next = g.items[i + 1];
+                const lastInRun =
+                  !next ||
+                  next.sender_id !== m.sender_id ||
+                  Date.parse(next.created_at) - Date.parse(m.created_at) >
+                    5 * 60_000;
+                const quoted = m.reply_to_id ? byId.get(m.reply_to_id) : null;
+                const scan =
+                  !mine && m.kind === "text" && !m.unsent_at
+                    ? scanMessage(m.body)
+                    : null;
+                const alert = scan
+                  ? contactAlertText(scan.contact, other.name)
+                  : null;
+                const showBother =
+                  Boolean(scan?.harmful) && !dismissed.has(`b-${m.id}`);
+                const showAlert = Boolean(alert) && !dismissed.has(`a-${m.id}`);
+                const media = m.kind === "photo" || m.kind === "gif";
+                return (
+                  <div key={m.client_id}>
+                    {m.id === firstUnreadId ? (
+                      <div
+                        className="my-3 flex items-center gap-3 text-xs font-semibold text-clay"
+                        role="separator"
+                      >
+                        <span className="h-px flex-1 bg-blush" /> New messages{" "}
+                        <span className="h-px flex-1 bg-blush" />
+                      </div>
+                    ) : null}
+                    <div
+                      className={cn(
+                        "group flex flex-col",
+                        mine ? "items-end" : "items-start",
+                        lastInRun ? "mb-2.5" : "mb-0.5",
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          "flex max-w-[85%] items-center gap-1 sm:max-w-[75%]",
+                          mine && "flex-row-reverse",
+                        )}
+                      >
+                        <div
+                          id={`msg-${m.id}`}
+                          onDoubleClick={() =>
+                            m.status === "sent" &&
+                            !m.unsent_at &&
+                            void toggleReaction(m.id, "❤️")
+                          }
+                          onPointerDown={(e) =>
+                            m.status === "sent" &&
+                            !m.unsent_at &&
+                            startLongPress(e, m.id)
+                          }
+                          onPointerUp={endLongPress}
+                          onPointerLeave={endLongPress}
+                          onContextMenu={(e) => {
+                            if (m.status !== "sent" || m.unsent_at) return;
+                            e.preventDefault();
+                            openActions(m.id);
+                          }}
+                          className={cn(
+                            "min-w-0 whitespace-pre-wrap break-words text-[15px] leading-relaxed transition-shadow",
+                            m.unsent_at
+                              ? "rounded-3xl px-4 py-2 italic text-mocha ring-1 ring-oat"
+                              : media && !quoted
+                                ? "rounded-2xl"
+                                : mine
+                                  ? cn(
+                                      "rounded-3xl bg-clay px-4 py-2.5 text-cream",
+                                      lastInRun && "rounded-br-lg",
+                                    )
+                                  : cn(
+                                      "rounded-3xl bg-linen px-4 py-2.5 text-cocoa ring-1 ring-oat",
+                                      lastInRun && "rounded-bl-lg",
+                                    ),
+                            m.status === "sending" && "opacity-70",
+                            m.status === "failed" && "ring-2 ring-alert",
+                          )}
+                        >
+                          {m.unsent_at ? (
+                            mine ? (
+                              "You unsent a message"
+                            ) : (
+                              `${other.name} unsent a message`
+                            )
+                          ) : (
+                            <>
+                              {m.reply_to_id ? (
+                                <ReplyQuote
+                                  name={
+                                    quoted
+                                      ? nameOf(quoted.sender_id)
+                                      : "Earlier message"
+                                  }
+                                  snippet={
+                                    quoted
+                                      ? messageSnippet(quoted)
+                                      : "Scroll up to see it"
+                                  }
+                                  mine={mine && !media}
+                                  onClick={() =>
+                                    quoted
+                                      ? scrollToMessage(quoted.id)
+                                      : void messageAction(m.reply_to_id!).then(
+                                          (q) => q && receive([q]),
+                                        )
+                                  }
+                                />
+                              ) : null}
+                              {m.kind === "voice" ? (
+                                <VoicePlayer m={m} mine={mine} />
+                              ) : m.kind === "photo" ? (
+                                <PhotoBubble
+                                  m={m}
+                                  mine={mine}
+                                  revealed={revealed.has(m.id)}
+                                  onReveal={() =>
+                                    setRevealed((s) => new Set(s).add(m.id))
+                                  }
+                                  onOpen={setLightbox}
+                                />
+                              ) : m.kind === "gif" ? (
+                                <GifBubble m={m} />
+                              ) : (
+                                m.body
+                              )}
+                            </>
+                          )}
+                        </div>
+                        {m.status === "sent" && !m.unsent_at ? (
+                          <div className="hidden shrink-0 items-center opacity-0 transition group-hover:opacity-100 focus-within:opacity-100 md:flex">
+                            <button
+                              type="button"
+                              onClick={() => void toggleReaction(m.id, "❤️")}
+                              className="rounded-full p-1.5 text-mocha hover:bg-linen"
+                              aria-label="Like message"
+                            >
+                              <Smile className="size-4" aria-hidden />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setReplyToId(m.id)}
+                              className="rounded-full p-1.5 text-mocha hover:bg-linen"
+                              aria-label="Reply"
+                            >
+                              <Reply className="size-4" aria-hidden />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openActions(m.id)}
+                              className="rounded-full p-1.5 text-mocha hover:bg-linen"
+                              aria-label="More message options"
+                            >
+                              <MoreHorizontal className="size-4" aria-hidden />
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+                      <ReactionRow
+                        reactions={reactionsByMessage.get(m.id) ?? []}
+                        meId={meId}
+                        mine={mine}
+                        onToggle={(e) => void toggleReaction(m.id, e)}
+                      />
+                      {m.status === "failed" ? (
+                        <button
+                          type="button"
+                          onClick={() => retry(m)}
+                          className="mt-0.5 px-2 text-[11px] font-medium text-alert underline underline-offset-2"
+                        >
+                          Not sent. Tap to retry
+                        </button>
+                      ) : lastInRun || m.id === seenMessageId ? (
+                        <p className="mt-0.5 px-2 text-[11px] text-mocha">
+                          {m.status === "sending" ? (
+                            "Sending…"
+                          ) : (
+                            <>
+                              <time dateTime={m.created_at}>
+                                {timeLabel(m.created_at, timeZone)}
+                              </time>
+                              {m.id === seenMessageId ? " · Seen" : ""}
+                            </>
+                          )}
+                        </p>
+                      ) : null}
+                      {showBother ? (
+                        <SafetyNote
+                          tone="warning"
+                          actions={
+                            <>
+                              <button
+                                type="button"
+                                className="font-semibold text-clay underline underline-offset-2"
+                                onClick={() => setReport({ messageId: m.id })}
+                              >
+                                Report message
+                              </button>
+                              <button
+                                type="button"
+                                className="text-mocha underline underline-offset-2"
+                                onClick={() =>
+                                  setDismissed((s) =>
+                                    new Set(s).add(`b-${m.id}`),
+                                  )
+                                }
+                              >
+                                I&rsquo;m okay
+                              </button>
+                            </>
+                          }
+                        >
+                          Does this bother you? You don&rsquo;t have to put up
+                          with messages like this.
+                        </SafetyNote>
+                      ) : null}
+                      {showAlert ? (
+                        <SafetyNote
+                          tone="info"
+                          actions={
+                            <button
+                              type="button"
+                              className="text-mocha underline underline-offset-2"
+                              onClick={() =>
+                                setDismissed((s) => new Set(s).add(`a-${m.id}`))
+                              }
+                            >
+                              Got it
+                            </button>
+                          }
+                        >
+                          {alert}
+                        </SafetyNote>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+          {otherTyping ? (
+            <div
+              className="mb-2 flex items-center gap-1 rounded-3xl bg-linen px-4 py-3 ring-1 ring-oat"
+              style={{ width: "fit-content" }}
+              aria-label={`${other.name} is typing`}
+            >
+              {[0, 1, 2].map((i) => (
+                <span
+                  key={i}
+                  className="size-1.5 animate-bounce rounded-full bg-mocha"
+                  style={{ animationDelay: `${i * 120}ms` }}
+                />
+              ))}
+            </div>
+          ) : null}
+        </div>
+        {showJump ? (
+          <button
+            type="button"
+            onClick={jumpToLatest}
+            className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-cocoa px-4 py-2 text-sm text-cream shadow-[var(--shadow-float)]"
+          >
+            <ArrowDown className="size-4" aria-hidden /> New messages
+          </button>
+        ) : null}
       </div>
 
       {error ? (
         <p
           role="alert"
-          className="mb-2 rounded-2xl bg-blush-soft px-4 py-2.5 text-sm ring-1 ring-blush"
+          className="mx-3 mb-2 rounded-2xl bg-blush-soft px-4 py-2.5 text-sm ring-1 ring-blush sm:mx-5"
         >
           {error}
         </p>
       ) : null}
 
-      {closed ? (
-        <p className="rounded-2xl bg-linen px-4 py-3 text-center text-sm text-mocha">
-          This conversation has ended.
-        </p>
-      ) : (
-        <form
-          onSubmit={send}
-          className="flex items-end gap-2 border-t border-oat pt-3"
-        >
-          <label htmlFor="message" className="sr-only">
-            Message {other.name}
-          </label>
-          <textarea
-            id="message"
-            value={draft}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              if (e.target.value) notifyTyping();
-            }}
-            onKeyDown={onKeyDown}
-            rows={1}
-            maxLength={MAX_MESSAGE_LENGTH}
-            placeholder={`Message ${other.name}`}
-            className="field-sizing-content max-h-40 min-h-11 flex-1 resize-none rounded-3xl bg-cream px-4 py-2.5 text-[15px] ring-1 ring-oat outline-none focus:ring-2 focus:ring-clay"
+      <div className="px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
+        <Composer
+          matchId={matchId}
+          otherName={other.name}
+          disabled={closed}
+          photosUnlocked={photosUnlocked}
+          photosRemaining={{
+            mine: chatState?.my_messages ?? 0,
+            theirs: chatState?.their_messages ?? 0,
+          }}
+          gifsEnabled={gifsEnabled}
+          replyTo={
+            replyTo
+              ? {
+                  name: nameOf(replyTo.sender_id),
+                  snippet: messageSnippet(replyTo),
+                }
+              : null
+          }
+          onCancelReply={() => setReplyToId(null)}
+          onSendText={sendText}
+          onSendGif={sendGif}
+          onSendVoice={(blob, meta) =>
+            sendFile("voice", blob, {
+              meta,
+              localUrl: URL.createObjectURL(blob),
+            })
+          }
+          onSendPhoto={(blob, localUrl) =>
+            sendFile("photo", blob, { localUrl })
+          }
+          onTyping={notifyTyping}
+          insert={insert}
+        />
+      </div>
+
+      {/* ---------- sheets ---------- */}
+      <Sheet
+        open={Boolean(actionMsg)}
+        onClose={() => setActionsFor(null)}
+        title="Message"
+      >
+        {actionMsg ? (
+          <div className="flex flex-col gap-3">
+            <div
+              className="flex justify-between gap-1 rounded-full bg-linen p-1.5 ring-1 ring-oat"
+              role="group"
+              aria-label="React"
+            >
+              {REACTIONS.map((e) => {
+                const on = reactions.some(
+                  (r) =>
+                    r.message_id === actionMsg.id &&
+                    r.profile_id === meId &&
+                    r.emoji === e,
+                );
+                return (
+                  <button
+                    key={e}
+                    type="button"
+                    aria-pressed={on}
+                    aria-label={`React ${e}`}
+                    onClick={() => {
+                      setActionsFor(null);
+                      void toggleReaction(actionMsg.id, e);
+                    }}
+                    className={cn(
+                      "grid size-11 place-items-center rounded-full text-2xl transition hover:scale-110",
+                      on && "bg-blush",
+                    )}
+                  >
+                    {e}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-col">
+              <ActionRow
+                icon={<Reply className="size-5" aria-hidden />}
+                onClick={() => {
+                  setReplyToId(actionMsg.id);
+                  setActionsFor(null);
+                }}
+              >
+                Reply
+              </ActionRow>
+              {actionMsg.kind === "text" ? (
+                <ActionRow
+                  icon={<Copy className="size-5" aria-hidden />}
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(actionMsg.body);
+                    setActionsFor(null);
+                  }}
+                >
+                  Copy text
+                </ActionRow>
+              ) : null}
+              {actionMsg.sender_id === meId &&
+              nowMs - Date.parse(actionMsg.created_at) < UNSEND_WINDOW_MS ? (
+                <ActionRow
+                  icon={<Undo2 className="size-5" aria-hidden />}
+                  onClick={() => void unsend(actionMsg)}
+                >
+                  Unsend for everyone
+                </ActionRow>
+              ) : null}
+              {actionMsg.sender_id !== meId ? (
+                <ActionRow
+                  icon={<Flag className="size-5" aria-hidden />}
+                  tone="danger"
+                  onClick={() => {
+                    setReport({ messageId: actionMsg.id });
+                    setActionsFor(null);
+                  }}
+                >
+                  Report this message
+                </ActionRow>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+      </Sheet>
+
+      <Sheet
+        open={Boolean(lightbox)}
+        onClose={() => setLightbox(null)}
+        title="Photo"
+        wide
+      >
+        {lightbox ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={lightbox}
+            alt="Photo in chat"
+            className="max-h-[70dvh] w-full rounded-2xl object-contain"
           />
-          <Button
-            type="submit"
-            disabled={!draft.trim()}
-            aria-label="Send"
-            className="size-11 shrink-0 rounded-full p-0"
-          >
-            <SendHorizontal className="size-5" aria-hidden />
-          </Button>
-        </form>
-      )}
-      {remaining < 200 && !closed ? (
-        <p className="mt-1 text-right text-xs text-mocha" aria-live="polite">
-          {remaining} characters left
-        </p>
+        ) : null}
+      </Sheet>
+
+      <SafetySheet
+        open={sheet === "safety"}
+        onClose={() => setSheet(null)}
+        matchId={matchId}
+        otherId={other.id}
+        otherName={other.name}
+        onReport={() => setReport({})}
+      />
+      <PlanDateSheet
+        open={sheet === "plan"}
+        onClose={() => setSheet(null)}
+        matchId={matchId}
+        otherName={other.name}
+        onPlanned={(p) => {
+          setPlan(p);
+          signal({ kind: "plan" });
+        }}
+      />
+      <ComfortCheckSheet
+        open={sheet === "comfort"}
+        onClose={() => setSheet(null)}
+        matchId={matchId}
+        otherName={other.name}
+        state={comfort}
+        onSaved={(s) => {
+          setComfort(s);
+          signal({ kind: "comfort" });
+        }}
+      />
+      {live ? (
+        <ReportButton
+          reportedId={other.id}
+          name={other.name}
+          matchId={matchId}
+          messageId={report?.messageId}
+          afterBlockHref="/app/matches"
+          hideTrigger
+          open={report !== null}
+          onOpenChange={(o) => !o && setReport(null)}
+        />
       ) : null}
     </section>
+  );
+}
+
+function ActionRow({
+  icon,
+  children,
+  onClick,
+  tone,
+}: {
+  icon: React.ReactNode;
+  children: React.ReactNode;
+  onClick: () => void;
+  tone?: "danger";
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "flex items-center gap-4 rounded-2xl px-3 py-3 text-left text-[15px] hover:bg-linen",
+        tone === "danger" ? "text-alert" : "text-cocoa",
+      )}
+    >
+      {icon}
+      {children}
+    </button>
   );
 }

@@ -166,6 +166,42 @@ export type Database = {
         };
         Relationships: [];
       };
+      comfort_answers: {
+        Row: {
+          items: string[];
+          match_id: string;
+          profile_id: string;
+          submitted_at: string;
+        };
+        Insert: {
+          items?: string[];
+          match_id: string;
+          profile_id: string;
+          submitted_at?: string;
+        };
+        Update: {
+          items?: string[];
+          match_id?: string;
+          profile_id?: string;
+          submitted_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "comfort_answers_match_id_fkey";
+            columns: ["match_id"];
+            isOneToOne: false;
+            referencedRelation: "matches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "comfort_answers_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       compatibility_config: {
         Row: {
           active: boolean;
@@ -222,6 +258,45 @@ export type Database = {
           user_id?: string | null;
         };
         Relationships: [];
+      };
+      conversation_settings: {
+        Row: {
+          hidden_at: string | null;
+          match_id: string;
+          muted_until: string | null;
+          profile_id: string;
+          updated_at: string;
+        };
+        Insert: {
+          hidden_at?: string | null;
+          match_id: string;
+          muted_until?: string | null;
+          profile_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          hidden_at?: string | null;
+          match_id?: string;
+          muted_until?: string | null;
+          profile_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "conversation_settings_match_id_fkey";
+            columns: ["match_id"];
+            isOneToOne: false;
+            referencedRelation: "matches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "conversation_settings_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       country_rules: {
         Row: {
@@ -285,6 +360,115 @@ export type Database = {
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      date_plans: {
+        Row: {
+          created_at: string;
+          id: string;
+          match_id: string;
+          note: string | null;
+          place_address: string | null;
+          place_name: string;
+          proposed_by: string;
+          responded_at: string | null;
+          responded_by: string | null;
+          starts_at: string;
+          status: Database["public"]["Enums"]["date_plan_status"];
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          match_id: string;
+          note?: string | null;
+          place_address?: string | null;
+          place_name: string;
+          proposed_by: string;
+          responded_at?: string | null;
+          responded_by?: string | null;
+          starts_at: string;
+          status?: Database["public"]["Enums"]["date_plan_status"];
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          match_id?: string;
+          note?: string | null;
+          place_address?: string | null;
+          place_name?: string;
+          proposed_by?: string;
+          responded_at?: string | null;
+          responded_by?: string | null;
+          starts_at?: string;
+          status?: Database["public"]["Enums"]["date_plan_status"];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "date_plans_match_id_fkey";
+            columns: ["match_id"];
+            isOneToOne: false;
+            referencedRelation: "matches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "date_plans_proposed_by_fkey";
+            columns: ["proposed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "date_plans_responded_by_fkey";
+            columns: ["responded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      date_shares: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          expires_at: string;
+          plan_id: string;
+          revoked_at: string | null;
+          token: string;
+        };
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          expires_at: string;
+          plan_id: string;
+          revoked_at?: string | null;
+          token: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          expires_at?: string;
+          plan_id?: string;
+          revoked_at?: string | null;
+          token?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "date_shares_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "date_shares_plan_id_fkey";
+            columns: ["plan_id"];
+            isOneToOne: false;
+            referencedRelation: "date_plans";
             referencedColumns: ["id"];
           },
         ];
@@ -466,6 +650,8 @@ export type Database = {
           ended_reason: Database["public"]["Enums"]["match_end_reason"] | null;
           id: string;
           last_message_at: string | null;
+          unmatch_feedback:
+            Database["public"]["Enums"]["unmatch_feedback"] | null;
           user_a: string;
           user_b: string;
         };
@@ -476,6 +662,8 @@ export type Database = {
           ended_reason?: Database["public"]["Enums"]["match_end_reason"] | null;
           id?: string;
           last_message_at?: string | null;
+          unmatch_feedback?:
+            Database["public"]["Enums"]["unmatch_feedback"] | null;
           user_a: string;
           user_b: string;
         };
@@ -486,6 +674,8 @@ export type Database = {
           ended_reason?: Database["public"]["Enums"]["match_end_reason"] | null;
           id?: string;
           last_message_at?: string | null;
+          unmatch_feedback?:
+            Database["public"]["Enums"]["unmatch_feedback"] | null;
           user_a?: string;
           user_b?: string;
         };
@@ -513,30 +703,91 @@ export type Database = {
           },
         ];
       };
+      message_reactions: {
+        Row: {
+          created_at: string;
+          emoji: string;
+          match_id: string;
+          message_id: string;
+          profile_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          emoji: string;
+          match_id: string;
+          message_id: string;
+          profile_id: string;
+        };
+        Update: {
+          created_at?: string;
+          emoji?: string;
+          match_id?: string;
+          message_id?: string;
+          profile_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "message_reactions_match_id_fkey";
+            columns: ["match_id"];
+            isOneToOne: false;
+            referencedRelation: "matches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "message_reactions_message_id_fkey";
+            columns: ["message_id"];
+            isOneToOne: false;
+            referencedRelation: "messages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "message_reactions_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       messages: {
         Row: {
           body: string;
           client_id: string;
           created_at: string;
           id: string;
+          kind: Database["public"]["Enums"]["message_kind"];
           match_id: string;
+          media: Json | null;
+          media_path: string | null;
+          reply_to_id: string | null;
           sender_id: string;
+          unsent_at: string | null;
         };
         Insert: {
-          body: string;
+          body?: string;
           client_id: string;
           created_at?: string;
           id?: string;
+          kind?: Database["public"]["Enums"]["message_kind"];
           match_id: string;
+          media?: Json | null;
+          media_path?: string | null;
+          reply_to_id?: string | null;
           sender_id: string;
+          unsent_at?: string | null;
         };
         Update: {
           body?: string;
           client_id?: string;
           created_at?: string;
           id?: string;
+          kind?: Database["public"]["Enums"]["message_kind"];
           match_id?: string;
+          media?: Json | null;
+          media_path?: string | null;
+          reply_to_id?: string | null;
           sender_id?: string;
+          unsent_at?: string | null;
         };
         Relationships: [
           {
@@ -544,6 +795,13 @@ export type Database = {
             columns: ["match_id"];
             isOneToOne: false;
             referencedRelation: "matches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "messages_reply_to_id_fkey";
+            columns: ["reply_to_id"];
+            isOneToOne: false;
+            referencedRelation: "messages";
             referencedColumns: ["id"];
           },
           {
@@ -1429,6 +1687,34 @@ export type Database = {
     Functions: {
       accept_terms: { Args: { p_marketing?: boolean }; Returns: undefined };
       age_in_years: { Args: { birth: string }; Returns: number };
+      cancel_date: {
+        Args: { p_plan_id: string };
+        Returns: {
+          created_at: string;
+          id: string;
+          match_id: string;
+          note: string | null;
+          place_address: string | null;
+          place_name: string;
+          proposed_by: string;
+          responded_at: string | null;
+          responded_by: string | null;
+          starts_at: string;
+          status: Database["public"]["Enums"]["date_plan_status"];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "date_plans";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      chat_media_allowed: {
+        Args: { p_path: string; p_profile: string };
+        Returns: boolean;
+      };
+      chat_state: { Args: { p_match_id: string }; Returns: Json };
       claim_notifications: {
         Args: { p_limit?: number };
         Returns: {
@@ -1444,6 +1730,7 @@ export type Database = {
           timezone: string;
         }[];
       };
+      comfort_check: { Args: { p_match_id: string }; Returns: Json };
       compact_photo_positions: { Args: never; Returns: undefined };
       complete_notification: {
         Args: { p_error?: string; p_id: number; p_ok: boolean };
@@ -1451,6 +1738,7 @@ export type Database = {
       };
       complete_onboarding: { Args: never; Returns: undefined };
       conversation_seen_at: { Args: { p_match_id: string }; Returns: string };
+      create_date_share: { Args: { p_plan_id: string }; Returns: string };
       create_report: {
         Args: {
           p_block?: boolean;
@@ -1488,11 +1776,14 @@ export type Database = {
       my_conversations: {
         Args: never;
         Returns: {
+          hidden: boolean;
           last_message_at: string;
+          last_message_kind: Database["public"]["Enums"]["message_kind"];
           last_message_mine: boolean;
           last_message_preview: string;
           match_id: string;
           matched_at: string;
+          muted: boolean;
           other_id: string;
           unread_count: number;
         }[];
@@ -1512,6 +1803,35 @@ export type Database = {
       };
       profile_age: { Args: { target: string }; Returns: number };
       profile_cards: { Args: { p_ids: string[] }; Returns: Json };
+      propose_date: {
+        Args: {
+          p_match_id: string;
+          p_note: string;
+          p_place_address: string;
+          p_place_name: string;
+          p_starts_at: string;
+        };
+        Returns: {
+          created_at: string;
+          id: string;
+          match_id: string;
+          note: string | null;
+          place_address: string | null;
+          place_name: string;
+          proposed_by: string;
+          responded_at: string | null;
+          responded_by: string | null;
+          starts_at: string;
+          status: Database["public"]["Enums"]["date_plan_status"];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "date_plans";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       push_result: {
         Args: { p_gone?: boolean; p_id: string; p_ok: boolean };
         Returns: undefined;
@@ -1534,9 +1854,41 @@ export type Database = {
         };
         Returns: boolean;
       };
+      react_to_message: {
+        Args: { p_emoji: string; p_message_id: string };
+        Returns: undefined;
+      };
       reorder_photos: { Args: { p_ids: string[] }; Returns: undefined };
       request_account_deletion: { Args: never; Returns: undefined };
+      respond_to_date: {
+        Args: { p_accept: boolean; p_plan_id: string };
+        Returns: {
+          created_at: string;
+          id: string;
+          match_id: string;
+          note: string | null;
+          place_address: string | null;
+          place_name: string;
+          proposed_by: string;
+          responded_at: string | null;
+          responded_by: string | null;
+          starts_at: string;
+          status: Database["public"]["Enums"]["date_plan_status"];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "date_plans";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       restore_account: { Args: never; Returns: undefined };
+      revoke_date_share: { Args: { p_token: string }; Returns: undefined };
+      save_comfort_check: {
+        Args: { p_items: string[]; p_match_id: string };
+        Returns: Json;
+      };
       save_push_subscription: {
         Args: {
           p_auth: string;
@@ -1557,14 +1909,27 @@ export type Database = {
         }[];
       };
       send_message: {
-        Args: { p_body: string; p_client_id: string; p_match_id: string };
+        Args: {
+          p_body: string;
+          p_client_id: string;
+          p_kind?: Database["public"]["Enums"]["message_kind"];
+          p_match_id: string;
+          p_media?: Json;
+          p_media_path?: string;
+          p_reply_to?: string;
+        };
         Returns: {
           body: string;
           client_id: string;
           created_at: string;
           id: string;
+          kind: Database["public"]["Enums"]["message_kind"];
           match_id: string;
+          media: Json | null;
+          media_path: string | null;
+          reply_to_id: string | null;
           sender_id: string;
+          unsent_at: string | null;
         };
         SetofOptions: {
           from: "*";
@@ -1572,6 +1937,10 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      set_conversation_settings: {
+        Args: { p_hidden: boolean; p_match_id: string; p_muted_until: string };
+        Returns: undefined;
       };
       set_incognito: { Args: { p_on: boolean }; Returns: undefined };
       set_location: {
@@ -1595,6 +1964,7 @@ export type Database = {
         Returns: undefined;
       };
       set_timezone: { Args: { p_timezone: string }; Returns: undefined };
+      shared_date: { Args: { p_token: string }; Returns: Json };
       staff_decide_verification: {
         Args: { p_approve: boolean; p_note?: string; p_request: string };
         Returns: string;
@@ -1696,8 +2066,36 @@ export type Database = {
       };
       touch_last_active: { Args: never; Returns: undefined };
       undo_last_pass: { Args: never; Returns: string };
-      unmatch: { Args: { p_match_id: string }; Returns: undefined };
+      unmatch: {
+        Args: {
+          p_feedback?: Database["public"]["Enums"]["unmatch_feedback"];
+          p_match_id: string;
+        };
+        Returns: undefined;
+      };
       unread_conversations_count: { Args: never; Returns: number };
+      unsend_message: {
+        Args: { p_message_id: string };
+        Returns: {
+          body: string;
+          client_id: string;
+          created_at: string;
+          id: string;
+          kind: Database["public"]["Enums"]["message_kind"];
+          match_id: string;
+          media: Json | null;
+          media_path: string | null;
+          reply_to_id: string | null;
+          sender_id: string;
+          unsent_at: string | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "messages";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       update_subscription_status: {
         Args: {
           p_current_period_end?: string;
@@ -1732,8 +2130,10 @@ export type Database = {
     Enums: {
       affection_pace: "slow" | "steady" | "quick";
       cuddle_style: "big_spoon" | "little_spoon" | "either" | "not_sure";
+      date_plan_status: "proposed" | "confirmed" | "declined" | "cancelled";
       like_kind: "like" | "super";
       match_end_reason: "unmatch" | "block" | "moderation" | "account_deleted";
+      message_kind: "text" | "voice" | "photo" | "gif";
       moderation_status: "pending" | "approved" | "rejected";
       notification_channel: "email" | "push";
       notification_kind: "match" | "message" | "fraud_ban";
@@ -1768,6 +2168,12 @@ export type Database = {
         | "cancelled"
         | "completed"
         | "expired";
+      unmatch_feedback:
+        | "no_spark"
+        | "met_someone"
+        | "not_responding"
+        | "made_uncomfortable"
+        | "other";
       verification_status:
         "awaiting_photo" | "pending" | "approved" | "rejected";
     };
@@ -1899,8 +2305,10 @@ export const Constants = {
     Enums: {
       affection_pace: ["slow", "steady", "quick"],
       cuddle_style: ["big_spoon", "little_spoon", "either", "not_sure"],
+      date_plan_status: ["proposed", "confirmed", "declined", "cancelled"],
       like_kind: ["like", "super"],
       match_end_reason: ["unmatch", "block", "moderation", "account_deleted"],
+      message_kind: ["text", "voice", "photo", "gif"],
       moderation_status: ["pending", "approved", "rejected"],
       notification_channel: ["email", "push"],
       notification_kind: ["match", "message", "fraud_ban"],
@@ -1943,6 +2351,13 @@ export const Constants = {
         "cancelled",
         "completed",
         "expired",
+      ],
+      unmatch_feedback: [
+        "no_spark",
+        "met_someone",
+        "not_responding",
+        "made_uncomfortable",
+        "other",
       ],
       verification_status: [
         "awaiting_photo",

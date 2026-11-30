@@ -9,10 +9,11 @@ type Client = Awaited<ReturnType<typeof createClient>>;
 async function sign(
   supabase: Client,
   paths: string[],
+  bucket = "profile-photos",
 ): Promise<Map<string, string>> {
   if (!paths.length) return new Map();
   const { data } = await supabase.storage
-    .from("profile-photos")
+    .from(bucket)
     .createSignedUrls(paths, SIGNED_TTL);
   return new Map(
     (data ?? []).flatMap((d) =>
@@ -131,12 +132,18 @@ const detailSchema = z.object({
       sender_id: z.string(),
       body: z.string(),
       created_at: z.string(),
+      kind: z.enum(["text", "voice", "photo", "gif"]).default("text"),
+      media_path: z.string().nullable().optional(),
+      media: z.record(z.string(), z.unknown()).nullable().optional(),
+      unsent: z.boolean().optional(),
     }),
   ),
 });
 
 export type ReportDetail = z.infer<typeof detailSchema> & {
   photoUrls: Record<string, string>;
+  /** Signed links for chat attachments (voice notes, photos), keyed by storage path. */
+  mediaUrls: Record<string, string>;
 };
 
 /** Full context for one report. Opening it is recorded in the audit log by the database. */
@@ -160,7 +167,16 @@ export async function getReportDetail(
     supabase,
     parsed.data.photos.map((p) => p.path),
   );
-  return { ...parsed.data, photoUrls: Object.fromEntries(urls) };
+  const media = await sign(
+    supabase,
+    parsed.data.messages.flatMap((m) => (m.media_path ? [m.media_path] : [])),
+    "chat-media",
+  );
+  return {
+    ...parsed.data,
+    photoUrls: Object.fromEntries(urls),
+    mediaUrls: Object.fromEntries(media),
+  };
 }
 
 export type PendingVerification = {

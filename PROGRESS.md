@@ -6,7 +6,7 @@ Last updated: 2026-11-20 (all build milestones done; production live at https://
 
 ## Supabase project
 
-- Project **cuddles** (`babfmifxyjmesfebzewa`, region ap-northeast-1 Tokyo — owner chose to keep it). Migrations 1–16 applied; 34,246 GeoNames cities (pop. ≥ 15,000, 244 countries) loaded; interests and prompts loaded; no placeholder prices.
+- Project **cuddles** (`babfmifxyjmesfebzewa`, region ap-northeast-1 Tokyo — owner chose to keep it). Migrations 1–19 applied; 34,246 GeoNames cities (pop. ≥ 15,000, 244 countries) loaded; interests and prompts loaded; no placeholder prices.
 - Live smoke test (rolled back): sign-up trigger, onboarding completion, photo self-approval blocked, location rounding, visibility rules, under-18 suspension, private helpers not callable — 12/12 passed.
 - Security advisor: remaining warnings are the intended app RPCs (each checks `auth.uid()`), and `age_gate_blocks` having no policies by design.
 - Auth configured: Site URL https://cubdles.com, redirect URLs, custom SMTP via Resend (sender no-reply@cubdles.com, domain cubdles.com verified), email limit 100/h. Still to do: Google/Apple providers.
@@ -26,6 +26,7 @@ Last updated: 2026-11-20 (all build milestones done; production live at https://
 | Notifications | **Done** — email (Resend) and web push for matches, messages and fraud-ban notices; quiet rules (push after 30 s unless read, email after 10 min unless read/active; per-conversation cooldowns), preferences per channel, one-click unsubscribe. Scheduler runs every 30 s and only calls the app when something is due. Push is live now; email starts when `RESEND_API_KEY` is set |
 | PWA | **Done** — installable (manifest + PNG/maskable icons + service worker), offline page, push notifications (iPhone: after Add to Home Screen) |
 | Chat extras | **Done** — typing indicator and "Online now" over a private Realtime channel (only the two matched members can join; respects "show online status") |
+| Messenger v2 (30 Nov) | **Done** — researched Tinder, Bumble, Hinge, Badoo/Boo, Aisle, TrulyMadly. Desktop: list · chat · their profile; phone: full-screen chat. Calm header (Plan a date, Safety shield, ⋯ menu) instead of visible Unmatch/Block. New-matches row, "Your turn", search, filters, mute, hide. Replies, 7 reactions (double-tap ❤️), unsend within 15 min (moderators keep the original), voice notes (≤60 s, waveform), photos (unlock after 3 messages each, always blurred for the receiver until tapped), GIFs (GIPHY, needs `GIPHY_API_KEY`), cozy openers from their profile, drafts, unread divider, jump to latest. Safety: "Are you sure?", "Does this bother you?", phone/UPI/money-request scam alerts, unmatch asks why and offers report. Plan a date (both confirm) + Share my date (private expiring link `/d/…`). **Comfort check**: each privately ticks kinds of closeness; only mutual yeses are shown. Chat stays free for everyone. Calls not planned. |
 | M6 Payments | **Done (needs keys + prices)** — Razorpay subscriptions: checkout, signature verification, webhooks, cancel at period end, plan from subscription, upgrade page, membership settings |
 | M7 Verification | **Photo verification done** (pose selfie, moderator review, badge, selfie deleted after review). UK age assurance needs a provider (owner decision) |
 | M8 Hardening | **Done** — CSP + security headers, DB-backed rate limits, download-my-data, social buttons only when enabled, stale-deploy recovery. Not done: error monitoring (needs Sentry), image CDN |
@@ -40,7 +41,7 @@ Last updated: 2026-11-20 (all build milestones done; production live at https://
 - SEO: metadata per page, sitemap, robots, web manifest, icon.
 - Auth: email+password sign-up (server-validated, 18+ and terms confirmation), login, Google/Apple OAuth, email confirm + recovery routes, password reset, sign-out, session refresh in `proxy.ts`, protected `/app`.
 - Database migration 1 with RLS on every table, column-level grants, storage bucket policies, age-gate (under-18 suspended + email blocked), location rounding, onboarding completion checks, audited staff status changes.
-- Tests: 99 unit, 309 database permission/behaviour, 58 end-to-end (mobile + desktop, axe WCAG 2.2 AA). Live smoke tests on the Supabase project after each migration.
+- Tests: 108 unit, 381 database permission/behaviour, 64 end-to-end (mobile + desktop, axe WCAG 2.2 AA). Live smoke tests on the Supabase project after each migration.
 
 ## Profile set-up (onboarding) — how it works
 
@@ -115,7 +116,8 @@ Build work is complete; what's left needs the owner (see checklist below). Next 
 | 4 | Razorpay: activate account, Subscriptions + International; create the 8 Plus plans below; add keys + webhook; link each plan id (README "Payments") | Razorpay, Vercel, SQL editor | Selling Plus |
 | 5 | ~~Decide Plus prices~~ **Decided 20 Nov:** ₹499/mo, ₹2,099/6 mo; $9.99/mo, $41.99/6 mo; €9.99/mo, €41.99/6 mo; £8.99/mo, £37.99/6 mo. Stored in `plan_prices`, inactive until linked | Done | — |
 | 6 | Google sign-in (optional), then `NEXT_PUBLIC_AUTH_PROVIDERS=google` | Google Cloud, Supabase, Vercel | Google button |
-| 7 | Set `NEXT_PUBLIC_BUSINESS_NAME`, `NEXT_PUBLIC_BUSINESS_ADDRESS`, `NEXT_PUBLIC_SUPPORT_EMAIL` | Vercel | Business details on /contact and /refunds (Razorpay review), support address in emails |
+| 6a | Add `GIPHY_API_KEY` (developers.giphy.com → Create an API key → API; free) in Vercel, then redeploy | Vercel | GIF button in chat |
+| ~~7~~ | **Done 24 Nov** — Set `NEXT_PUBLIC_BUSINESS_NAME`, `NEXT_PUBLIC_BUSINESS_ADDRESS`, `NEXT_PUBLIC_SUPPORT_EMAIL` | Vercel | Business details on /contact and /refunds (Razorpay review), support address in emails |
 | 8 | Lawyer + CA: finalise Terms/Privacy, refund policy, grievance officer, GST LUT, EU OSS/UK VAT, EU/UK representatives, sanctions list | External | Launch compliance |
 | 9 | **Decided 20 Nov:** UK stays open but is not marketed; choose an age-assurance provider before any UK promotion (G2) | You | UK marketing |
 | 10 | Staff the moderation queue (who reviews, how fast; police escalation) | You | Launch |

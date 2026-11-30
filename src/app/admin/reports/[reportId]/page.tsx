@@ -163,7 +163,52 @@ async function Report({
                       m.id === r.message_id && "ring-2 ring-alert",
                     )}
                   >
-                    {m.body}
+                    {m.unsent ? (
+                      <span className="mb-1 block text-[11px] font-semibold uppercase text-alert">
+                        Unsent by sender
+                      </span>
+                    ) : null}
+                    {m.kind === "voice" ? (
+                      m.media_path && d.mediaUrls[m.media_path] ? (
+                        <audio
+                          controls
+                          preload="none"
+                          src={d.mediaUrls[m.media_path]}
+                          className="max-w-full"
+                        />
+                      ) : (
+                        "Voice note (file unavailable)"
+                      )
+                    ) : m.kind === "photo" ? (
+                      <>
+                        {m.media_path && d.mediaUrls[m.media_path] ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={d.mediaUrls[m.media_path]}
+                            alt="Photo sent in chat"
+                            className="max-h-60 rounded-xl"
+                          />
+                        ) : (
+                          "Photo (file unavailable)"
+                        )}
+                        {m.body ? (
+                          <span className="mt-1 block">{m.body}</span>
+                        ) : null}
+                      </>
+                    ) : m.kind === "gif" ? (
+                      typeof m.media?.url === "string" ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={m.media.url}
+                          alt="GIF"
+                          className="max-h-40 rounded-xl"
+                        />
+                      ) : (
+                        "GIF"
+                      )
+                    ) : (
+                      m.body
+                    )}
                   </span>
                   <span className="px-1 text-[11px] text-mocha">
                     {byReported

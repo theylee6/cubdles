@@ -1,7 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState, useTransition, type FormEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+} from "react";
 import { Flag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -17,6 +24,12 @@ type Props = {
   triggerVariant?: "secondary" | "ghost";
   triggerSize?: "sm" | "md";
   compact?: boolean;
+  /** Report a specific message (moderators see it highlighted). */
+  messageId?: string;
+  /** Controlled use without the built-in button (e.g. opened from a Safety menu). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
 };
 
 /** "Report" button + dialog: reason, optional details, and (by default) block at the same time. */
@@ -28,6 +41,10 @@ export function ReportButton({
   triggerVariant = "secondary",
   triggerSize = "md",
   compact,
+  messageId,
+  open: controlledOpen,
+  onOpenChange,
+  hideTrigger,
 }: Props) {
   const router = useRouter();
   const ref = useRef<HTMLDialogElement>(null);
@@ -42,14 +59,31 @@ export function ReportButton({
   const [done, setDone] = useState<{ blocked: boolean } | null>(null);
   const [pending, start] = useTransition();
 
-  function open() {
+  function reset() {
     setReason(null);
     setDetails("");
     setBlock(true);
     setError(null);
     setDone(null);
-    ref.current?.showModal();
   }
+
+  function open() {
+    reset();
+    if (!ref.current?.open) ref.current?.showModal();
+  }
+
+  // Controlled use: reset the form when asked to open (derived during render), then show the dialog.
+  const [wasOpen, setWasOpen] = useState(false);
+  if (controlledOpen !== undefined && controlledOpen !== wasOpen) {
+    setWasOpen(controlledOpen);
+    if (controlledOpen) reset();
+  }
+  useEffect(() => {
+    const d = ref.current;
+    if (!d || controlledOpen === undefined) return;
+    if (controlledOpen && !d.open) d.showModal();
+    if (!controlledOpen && d.open) d.close();
+  }, [controlledOpen]);
 
   function close() {
     ref.current?.close();
@@ -66,6 +100,7 @@ export function ReportButton({
         reason,
         details: details || undefined,
         matchId,
+        messageId,
         block,
       });
       if (!r.ok) return setError({ message: r.message, field: r.field });
@@ -78,20 +113,27 @@ export function ReportButton({
 
   return (
     <>
-      <Button
-        variant={triggerVariant}
-        size={triggerSize}
-        onClick={open}
-        aria-label={compact ? `Report ${name}` : undefined}
-      >
-        <Flag className="size-4" aria-hidden />
-        <span className={compact ? "hidden sm:inline" : undefined}>Report</span>
-      </Button>
+      {hideTrigger ? null : (
+        <Button
+          variant={triggerVariant}
+          size={triggerSize}
+          onClick={open}
+          aria-label={compact ? `Report ${name}` : undefined}
+        >
+          <Flag className="size-4" aria-hidden />
+          <span className={compact ? "hidden sm:inline" : undefined}>
+            Report
+          </span>
+        </Button>
+      )}
 
       <dialog
         ref={ref}
         aria-labelledby={titleId}
-        onClose={() => done?.blocked && router.push(afterBlockHref)}
+        onClose={() => {
+          onOpenChange?.(false);
+          if (done?.blocked) router.push(afterBlockHref);
+        }}
         className="m-auto max-h-[90dvh] w-[min(94vw,480px)] overflow-y-auto rounded-[var(--radius-sheet)] bg-cream p-0 text-cocoa shadow-[var(--shadow-float)] backdrop:bg-cocoa/40 backdrop:backdrop-blur-sm"
       >
         {done ? (

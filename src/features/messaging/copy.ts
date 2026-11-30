@@ -12,6 +12,20 @@ const ERRORS: Record<string, string> = {
     "You're sending messages very quickly. Take a breath and try again in a minute.",
   not_allowed: "Your account can't send messages right now.",
   not_authenticated: "Please log in again.",
+  photos_locked:
+    "Photos unlock once you've both sent a few messages. Keep chatting!",
+  invalid_media: "That file couldn't be sent. Please try again.",
+  invalid_message: "That couldn't be sent. Please try again.",
+  too_late_to_unsend: "Messages can only be unsent within 15 minutes.",
+  invalid_date_time:
+    "Pick a time at least 30 minutes from now and within the next 60 days.",
+  invalid_place: "Add where you'd like to meet.",
+  date_already_confirmed:
+    "You already have a confirmed date. Call it off first to plan another.",
+  date_no_longer_open: "That plan has already been answered.",
+  date_not_confirmed: "You can share a date once you've both confirmed it.",
+  invalid_items: "Please choose from the options shown.",
+  not_found: "That's no longer available.",
 };
 
 export function messageErrorKey(raw: string | undefined | null): string {

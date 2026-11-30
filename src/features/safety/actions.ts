@@ -14,6 +14,7 @@ const reportSchema = z.object({
     .max(1000, "Please keep the details under 1,000 characters.")
     .optional(),
   matchId: z.uuid().optional(),
+  messageId: z.uuid().optional(),
   block: z.boolean(),
 });
 
@@ -42,7 +43,8 @@ export async function reportAction(
       field,
     };
   }
-  const { reportedId, reason, details, matchId, block } = parsed.data;
+  const { reportedId, reason, details, matchId, messageId, block } =
+    parsed.data;
   if (reason === "other" && !details)
     return {
       ok: false,
@@ -56,6 +58,7 @@ export async function reportAction(
     p_reason: reason as (typeof REPORT_REASONS)[number]["value"],
     p_details: details || undefined,
     p_match_id: matchId ?? undefined,
+    p_message_id: messageId ?? undefined,
     p_block: block,
   });
   if (error) {
