@@ -68,7 +68,9 @@ Set `GIPHY_API_KEY` (free key from developers.giphy.com). The key stays on the s
 3. Set `NEXT_PUBLIC_SITE_URL` to the real domain in Production.
 4. Set `CRON_SECRET` (32+ random characters). `vercel.json` schedules the daily account purge and a daily notification safety-net; Vercel sends the secret automatically.
 
-## Payments (Razorpay)
+## Payments (Razorpay) — off for launch
+
+Cubdles launches free. Everything below is only needed when you decide to charge; read `docs/monetisation.md` first. Payments stay hidden until `NEXT_PUBLIC_MONETISATION_ENABLED=true`.
 
 1. In Razorpay, enable **Subscriptions** and **International payments**, then create one **Plan** per price (e.g. Plus monthly in INR, USD, EUR, GBP).
 2. Prices are already in `plan_prices` (inactive). Create matching Razorpay plans, then link and switch on each one (SQL editor):

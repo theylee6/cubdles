@@ -157,6 +157,20 @@ Functions: `discover`, `profile_cards`, `swipe`, `undo_last_pass`, `unmatch`, `l
 | `date_shares`, `create_date_share`, `revoke_date_share`, `shared_date` (server only) | Share my date links, expire the day after |
 | `comfort_answers`, `save_comfort_check`, `comfort_check` | Answers are never readable directly; only the overlap is returned once both answered |
 
+## Migrations 20–21 — notification kinds, launch trust (2 Dec)
+
+| Object | Purpose |
+| --- | --- |
+| `notification_kind` + likes, date_proposed, date_confirmed, profile_live, photo_rejected | New notice types |
+| Free-plan `entitlements` | Launch limits: 100 likes/day, 3 super likes/week, see-likes/filters/undo/incognito/notes unlimited, boosts 0 |
+| `private.banned_identities`, trigger `profiles_track_ban` | Hash of a banned member's email; `handle_new_user` creates new sign-ups with that email as banned (`ban_evasion`). Lifting the ban removes the hash |
+| `private.contact_guard` | Contact form: 3 per email per hour, 60 per 10 minutes overall; status forced to `new` |
+| `staff_contact_messages`, `staff_set_contact_status` | Support inbox (support role, audited) |
+| `date_feedback`, `submit_date_feedback` | "Did you meet?" — confirmed plans, 1 h to 30 days after the date; private to the author |
+| `private.risk_signals`, `staff_watchlist`, `staff_search_members`, `staff_member_detail` | Moderator tools; search and record views are audited |
+| Triggers on likes, date_plans, photos | Queue likes digests (once per 20 h), date notices, profile-live / photo-rejected notices |
+| `claim_notifications` | New skip reasons (muted, nothing_new, plan_changed, photo_changed) |
+
 ## Coming in later migrations
 
 Messaging, notifications, billing (`subscriptions`, `payments`, `payment_events`, `refunds`), trust (`reports`, `verifications`, `moderation_actions`, `appeals`, `risk_signals`), analytics — as in the Phase 1 plan.

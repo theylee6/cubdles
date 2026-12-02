@@ -27,7 +27,8 @@ Last updated: 2026-11-20 (all build milestones done; production live at https://
 | PWA | **Done** — installable (manifest + PNG/maskable icons + service worker), offline page, push notifications (iPhone: after Add to Home Screen) |
 | Chat extras | **Done** — typing indicator and "Online now" over a private Realtime channel (only the two matched members can join; respects "show online status") |
 | Messenger v2 (30 Nov) | **Done** — researched Tinder, Bumble, Hinge, Badoo/Boo, Aisle, TrulyMadly. Desktop: list · chat · their profile; phone: full-screen chat. Calm header (Plan a date, Safety shield, ⋯ menu) instead of visible Unmatch/Block. New-matches row, "Your turn", search, filters, mute, hide. Replies, 7 reactions (double-tap ❤️), unsend within 15 min (moderators keep the original), voice notes (≤60 s, waveform), photos (unlock after 3 messages each, always blurred for the receiver until tapped), GIFs (GIPHY, needs `GIPHY_API_KEY`), cozy openers from their profile, drafts, unread divider, jump to latest. Safety: "Are you sure?", "Does this bother you?", phone/UPI/money-request scam alerts, unmatch asks why and offers report. Plan a date (both confirm) + Share my date (private expiring link `/d/…`). **Comfort check**: each privately ticks kinds of closeness; only mutual yeses are shown. Chat stays free for everyone. Calls not planned. |
-| M6 Payments | **Done (needs keys + prices)** — Razorpay subscriptions: checkout, signature verification, webhooks, cancel at period end, plan from subscription, upgrade page, membership settings |
+| M6 Payments | **Built, switched off for launch (2 Dec)** — Razorpay subscriptions code is kept and tested but hidden behind `NEXT_PUBLIC_MONETISATION_ENABLED`. Launch is completely free; see `docs/monetisation.md` to switch on later |
+| Audit + free launch (2 Dec) | **Done** — competitor research, module audit, security sweep. Free-plan limits raised (100 likes/day, 3 super likes/week, see-likes, filters, undo, incognito, notes all free). Ban-evasion block by email hash, contact-form flood limits in the database, staff tools (member search/record, suspend/ban/restore, watchlist with risk signals, support inbox), "Did you meet?" date feedback, notifications for likes (daily digest), date plans and photo review, change password/email in Settings, profile-strength tips |
 | M7 Verification | **Photo verification done** (pose selfie, moderator review, badge, selfie deleted after review). UK age assurance needs a provider (owner decision) |
 | M8 Hardening | **Done** — CSP + security headers, DB-backed rate limits, download-my-data, social buttons only when enabled, stale-deploy recovery. Not done: error monitoring (needs Sentry), image CDN |
 
@@ -41,7 +42,7 @@ Last updated: 2026-11-20 (all build milestones done; production live at https://
 - SEO: metadata per page, sitemap, robots, web manifest, icon.
 - Auth: email+password sign-up (server-validated, 18+ and terms confirmation), login, Google/Apple OAuth, email confirm + recovery routes, password reset, sign-out, session refresh in `proxy.ts`, protected `/app`.
 - Database migration 1 with RLS on every table, column-level grants, storage bucket policies, age-gate (under-18 suspended + email blocked), location rounding, onboarding completion checks, audited staff status changes.
-- Tests: 108 unit, 381 database permission/behaviour, 64 end-to-end (mobile + desktop, axe WCAG 2.2 AA). Live smoke tests on the Supabase project after each migration.
+- Tests (2 Dec): 114 unit, 417 database permission/behaviour, 80 end-to-end (mobile + desktop, axe WCAG 2.2 AA). Live smoke tests on the Supabase project after each migration.
 
 ## Profile set-up (onboarding) — how it works
 
@@ -111,28 +112,31 @@ Build work is complete; what's left needs the owner (see checklist below). Next 
 | # | What | Where | Unblocks |
 | --- | --- | --- | --- |
 | ~~1~~ | **Done 21 Nov** — Make yourself admin (SQL in README step 7) | Supabase SQL editor | /admin, approving photos (nobody appears in Discover until a photo is approved) |
-| ~~2~~ | **Done 21 Nov** — Add `RESEND_API_KEY` | Resend → Vercel env | Match/message/fraud-ban emails (scheduler already running) |
+| 2 | **Redo:** production logs show Resend rejecting `RESEND_API_KEY` (401 "API key is invalid", 2 Dec). Create a new key in Resend (Sending access, cubdles.com) and replace it in Vercel, then redeploy | Resend → Vercel env | All notification emails |
+| 2a | Upgrade Supabase org to **Pro** (Free has no backups and pauses inactive projects) | Supabase → Billing | Backups, no pausing |
+| 2b | Supabase Auth → custom SMTP (Resend) for sign-up/reset emails; turn on leaked-password protection | Supabase → Auth | Reliable auth emails (built-in sender is ~2/hour) |
 | ~~3~~ | **Done 21 Nov** — Delete duplicate Vercel projects (keep `cubdles-o79f`) | Vercel | Tidiness, avoids wrong deploys |
-| 4 | Razorpay: activate account, Subscriptions + International; create the 8 Plus plans below; add keys + webhook; link each plan id (README "Payments") | Razorpay, Vercel, SQL editor | Selling Plus |
+| 4 | *(Not needed for launch — payments are off)* Razorpay: activate account, Subscriptions + International; create the 8 Plus plans below; add keys + webhook; link each plan id (README "Payments") | Razorpay, Vercel, SQL editor | Selling Plus |
 | 5 | ~~Decide Plus prices~~ **Decided 20 Nov:** ₹499/mo, ₹2,099/6 mo; $9.99/mo, $41.99/6 mo; €9.99/mo, €41.99/6 mo; £8.99/mo, £37.99/6 mo. Stored in `plan_prices`, inactive until linked | Done | — |
 | 6 | Google sign-in (optional), then `NEXT_PUBLIC_AUTH_PROVIDERS=google` | Google Cloud, Supabase, Vercel | Google button |
 | ~~6a~~ | **Done 30 Nov** — Add `GIPHY_API_KEY` (developers.giphy.com → Create an API key → API; free) in Vercel, then redeploy | Vercel | GIF button in chat |
 | ~~7~~ | **Done 24 Nov** — Set `NEXT_PUBLIC_BUSINESS_NAME`, `NEXT_PUBLIC_BUSINESS_ADDRESS`, `NEXT_PUBLIC_SUPPORT_EMAIL` | Vercel | Business details on /contact and /refunds (Razorpay review), support address in emails |
 | 8 | Lawyer + CA: finalise Terms/Privacy, refund policy, grievance officer, GST LUT, EU OSS/UK VAT, EU/UK representatives, sanctions list | External | Launch compliance |
 | 9 | **Decided 20 Nov:** UK stays open but is not marketed; choose an age-assurance provider before any UK promotion (G2) | You | UK marketing |
-| 10 | Staff the moderation queue (who reviews, how fast; police escalation) | You | Launch |
+| 10 | Staff the moderation queue (who reviews, how fast; police escalation). Give each person the moderator and/or support role (README step 7) | You | Launch |
+| 11 | Publish Grievance Officer name/contact (IT Rules 2021, DPDP) | Vercel env / legal pages | India compliance |
+| 12 | Terms/FAQ still mention paid features in places; have the lawyer align them with the free launch | Lawyer | Accurate terms |
 
 ## Known issues / limitations
 
 - **Legal pages are drafts** and need a lawyer's review (D8). Grievance Officer details not published.
 - Database tests use a minimal Supabase stub (`tests/db/_supabase_stub.sql`); also run them against a real Supabase project (`supabase test db`) once one exists.
 - Signed-in journeys (onboarding, chat) are verified manually on production and by SQL/unit tests; add Playwright journeys against a staging Supabase project.
-- Messages are plain text; no images, voice notes or link previews. No typing indicator yet.
 - Names ending in a dotted word (e.g. "St.John") are rejected by the anti-link rule; rare, but worth revisiting.
 - Photos use plain `<img>` with signed URLs; switch to an image CDN / `next/image` loader in M8.
 - Discovery scores every eligible candidate per request. Fine for launch-city scale; at larger scale, precompute scores (materialised candidate table refreshed by a job).
 - Swipe deck re-queries from offset 0 when it runs low (offsets shift as people are liked/passed); browse uses offsets and may show a person twice after acting on them.
-- Fraud-ban emails send only once `RESEND_API_KEY` is set; until then notices are in-app only (and queued for email).
+- Emails currently fail in production (invalid Resend key, owner item 2); in-app notices and push still work.
 - No automated photo scanning yet: every photo is reviewed by a person. Add an image-moderation provider before volume grows.
 - UK: highly effective age assurance for UK members is needed before UK launch (decision G2). Photo verification is not age assurance.
 - Adding a photo removes the Verified badge (member re-verifies). Deleting or reordering photos keeps it.
