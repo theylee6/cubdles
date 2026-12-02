@@ -1,6 +1,7 @@
 -- Discovery, likes, matches, compatibility and account lifecycle (migration 4).
 \set ON_ERROR_STOP on
 \set QUIET on
+select tests.paywall(true); -- these tests cover paid-plan gating (dormant at launch)
 
 -- Fixture helper (superuser): an active member with everything discovery needs.
 create function tests.member(
@@ -180,3 +181,5 @@ select tests.throws($$update public.profiles set is_incognito = true where id = 
 select tests.throws($$select public.set_incognito(true)$$, 'incognito needs premium');
 select tests.lives($$select public.set_incognito(false)$$, 'turning incognito off is always allowed');
 reset role;
+reset role;
+select tests.paywall(false);

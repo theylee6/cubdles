@@ -32,3 +32,13 @@ exception when others then
 end $$;
 
 grant execute on all functions in schema tests to anon, authenticated;
+
+-- Paid-plan gating is dormant at the free launch; tests that cover the gating switch it on and off again.
+create function tests.paywall(p_on boolean) returns void language sql as $$
+  update public.entitlements e set limit_value = v.lim
+  from public.plans p, (values
+    ('daily_likes', 25, 100), ('super_likes', 1, 3), ('see_likes', 0, null), ('advanced_filters', 0, null),
+    ('undo', 0, null), ('incognito', 0, null), ('note_with_like', 0, null)) as t(k, paid, launch),
+    lateral (select case when p_on then t.paid else t.launch end as lim) v
+  where e.plan_id = p.id and p.code = 'free' and e.feature_key = t.k;
+$$;

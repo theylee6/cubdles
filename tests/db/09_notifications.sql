@@ -33,6 +33,8 @@ select public.set_notification_settings(false, true);
 select tests.ok((select not email_matches and email_messages from public.notification_settings), 'members can change their email preferences');
 reset role;
 
+-- Other kinds (likes digests, profile-live notices) are covered in 16_launch_trust.
+delete from public.notification_outbox where kind not in ('match', 'message', 'fraud_ban');
 set role service_role;
 create temp table claimed as select * from public.claim_notifications(50);
 select tests.ok((select count(*) = 2 from claimed), 'two emails to send: Xav''s match and message (Wen opted out of match emails)');

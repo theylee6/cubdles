@@ -1,6 +1,7 @@
 -- Paid membership from subscriptions (migration 13).
 \set ON_ERROR_STOP on
 \set QUIET on
+select tests.paywall(true); -- these tests cover paid-plan gating (dormant at launch)
 
 select tests.member('b0000000-0000-0000-0000-000000000001', 'Pia', 'woman', '{man}', '1995-01-01', 12.97, 77.59);
 -- A real price row as the owner would add it (amount + provider plan id).
@@ -51,3 +52,5 @@ set role service_role;
 select public.update_subscription_status('sub_test_1', 'halted', now() + interval '10 days');
 reset role;
 select tests.ok(private.current_plan_code('b0000000-0000-0000-0000-000000000001') = 'free', 'halted subscriptions grant nothing');
+reset role;
+select tests.paywall(false);

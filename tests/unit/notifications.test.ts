@@ -45,3 +45,27 @@ describe("push payloads", () => {
     expect(pushPayload({ kind: "fraud_ban", other_name: "Sam", ref_id: "n1" }).title).toMatch(/safety/i);
   });
 });
+
+describe("new notification kinds", () => {
+  it("likes digests count without naming anyone", async () => {
+    const { likesEmail, pushPayload } = await import("@/features/notifications/templates");
+    const e = likesEmail({ recipient: "Asha", count: 3, url: "https://x/app/likes", unsubscribeUrl: "https://x/u" });
+    expect(e.subject).toBe("3 people like you on Cubdles");
+    expect(e.text).toContain("https://x/u");
+    const one = pushPayload({ kind: "likes", other_name: "1", ref_id: "r" });
+    expect(one.title).toBe("Someone likes you");
+    expect(one.url).toBe("/app/likes");
+  });
+  it("date notices link to the chat and escape names", async () => {
+    const { dateEmail, pushPayload } = await import("@/features/notifications/templates");
+    const e = dateEmail({ kind: "date_proposed", recipient: "A", other: "<b>Sam</b>", url: "https://x/app/matches/m", unsubscribeUrl: "https://x/u" });
+    expect(e.subject).toBe("<b>Sam</b> suggested a date");
+    expect(e.html).not.toContain("<b>Sam</b>");
+    expect(pushPayload({ kind: "date_confirmed", other_name: "Sam", ref_id: "m" }).url).toBe("/app/matches/m");
+  });
+  it("photo review notices explain what happened", async () => {
+    const { photoReviewEmail, pushPayload } = await import("@/features/notifications/templates");
+    expect(photoReviewEmail({ kind: "profile_live", recipient: null, url: "u" }).subject).toBe("Your profile is live");
+    expect(pushPayload({ kind: "photo_rejected", other_name: null, ref_id: "p" }).url).toBe("/app/me/edit/photos");
+  });
+});

@@ -27,6 +27,7 @@ export type Database = {
           touch_comfort: number | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           cuddle_style?: Database["public"]["Enums"]["cuddle_style"] | null;
           love_languages?: string[];
@@ -60,6 +61,7 @@ export type Database = {
           created_at: string;
           email_hash: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           email_hash: string;
@@ -81,6 +83,7 @@ export type Database = {
           target_id: string | null;
           target_type: string;
         };
+        ComputedFields: never;
         Insert: {
           action: string;
           actor_id?: string | null;
@@ -109,6 +112,7 @@ export type Database = {
           blocker_id: string;
           created_at: string;
         };
+        ComputedFields: never;
         Insert: {
           blocked_id: string;
           blocker_id: string;
@@ -146,6 +150,7 @@ export type Database = {
           name: string;
           population: number;
         };
+        ComputedFields: never;
         Insert: {
           admin_code?: string | null;
           ascii_name: string;
@@ -173,6 +178,7 @@ export type Database = {
           profile_id: string;
           submitted_at: string;
         };
+        ComputedFields: never;
         Insert: {
           items?: string[];
           match_id: string;
@@ -208,21 +214,22 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           version: number;
-          weights: Json;
+          weights: NonNullable<Json>;
         };
+        ComputedFields: never;
         Insert: {
           active?: boolean;
           created_at?: string;
           created_by?: string | null;
           version?: never;
-          weights: Json;
+          weights: NonNullable<Json>;
         };
         Update: {
           active?: boolean;
           created_at?: string;
           created_by?: string | null;
           version?: never;
-          weights?: Json;
+          weights?: NonNullable<Json>;
         };
         Relationships: [];
       };
@@ -237,6 +244,7 @@ export type Database = {
           topic: string;
           user_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           email: string;
@@ -267,6 +275,7 @@ export type Database = {
           profile_id: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           hidden_at?: string | null;
           match_id: string;
@@ -306,6 +315,7 @@ export type Database = {
           note: string | null;
           reviewed_on: string | null;
         };
+        ComputedFields: never;
         Insert: {
           advisory?: string | null;
           allowed?: boolean;
@@ -327,15 +337,16 @@ export type Database = {
           pick_date: string;
           pick_id: string;
           rank: number;
-          reasons: Json;
+          reasons: NonNullable<Json>;
           score: number;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           pick_date: string;
           pick_id: string;
           rank: number;
-          reasons?: Json;
+          reasons?: NonNullable<Json>;
           score: number;
           user_id: string;
         };
@@ -343,7 +354,7 @@ export type Database = {
           pick_date?: string;
           pick_id?: string;
           rank?: number;
-          reasons?: Json;
+          reasons?: NonNullable<Json>;
           score?: number;
           user_id?: string;
         };
@@ -358,6 +369,49 @@ export type Database = {
           {
             foreignKeyName: "daily_picks_user_id_fkey";
             columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      date_feedback: {
+        Row: {
+          created_at: string;
+          felt_safe: boolean | null;
+          outcome: Database["public"]["Enums"]["date_outcome"];
+          plan_id: string;
+          profile_id: string;
+          rating: Database["public"]["Enums"]["date_rating"] | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          felt_safe?: boolean | null;
+          outcome: Database["public"]["Enums"]["date_outcome"];
+          plan_id: string;
+          profile_id: string;
+          rating?: Database["public"]["Enums"]["date_rating"] | null;
+        };
+        Update: {
+          created_at?: string;
+          felt_safe?: boolean | null;
+          outcome?: Database["public"]["Enums"]["date_outcome"];
+          plan_id?: string;
+          profile_id?: string;
+          rating?: Database["public"]["Enums"]["date_rating"] | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "date_feedback_plan_id_fkey";
+            columns: ["plan_id"];
+            isOneToOne: false;
+            referencedRelation: "date_plans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "date_feedback_profile_id_fkey";
+            columns: ["profile_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
@@ -379,6 +433,7 @@ export type Database = {
           status: Database["public"]["Enums"]["date_plan_status"];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
@@ -440,6 +495,7 @@ export type Database = {
           revoked_at: string | null;
           token: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by: string;
@@ -480,6 +536,7 @@ export type Database = {
           period: string | null;
           plan_id: string;
         };
+        ComputedFields: never;
         Insert: {
           feature_key: string;
           limit_value?: number | null;
@@ -510,6 +567,7 @@ export type Database = {
           label: string;
           slug: string;
         };
+        ComputedFields: never;
         Insert: {
           active?: boolean;
           category: string;
@@ -538,6 +596,7 @@ export type Database = {
           smoking: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           diet?: string | null;
           drinking?: string | null;
@@ -578,6 +637,7 @@ export type Database = {
           note: string | null;
           to_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           from_id: string;
@@ -615,6 +675,7 @@ export type Database = {
           match_id: string;
           profile_id: string;
         };
+        ComputedFields: never;
         Insert: {
           last_read_at?: string;
           match_id: string;
@@ -655,6 +716,7 @@ export type Database = {
           user_a: string;
           user_b: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           ended_at?: string | null;
@@ -711,6 +773,7 @@ export type Database = {
           message_id: string;
           profile_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           emoji: string;
@@ -763,6 +826,7 @@ export type Database = {
           sender_id: string;
           unsent_at: string | null;
         };
+        ComputedFields: never;
         Insert: {
           body?: string;
           client_id: string;
@@ -828,6 +892,7 @@ export type Database = {
           sent_at: string | null;
           skipped: string | null;
         };
+        ComputedFields: never;
         Insert: {
           attempts?: number;
           channel?: Database["public"]["Enums"]["notification_channel"];
@@ -875,6 +940,7 @@ export type Database = {
           push_messages: boolean;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           email_matches?: boolean;
           email_messages?: boolean;
@@ -907,6 +973,7 @@ export type Database = {
           from_id: string;
           to_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           from_id: string;
@@ -937,21 +1004,22 @@ export type Database = {
       payment_events: {
         Row: {
           event_type: string;
-          payload: Json;
+          payload: NonNullable<Json>;
           provider: string;
           provider_event_id: string;
           received_at: string;
         };
+        ComputedFields: never;
         Insert: {
           event_type: string;
-          payload: Json;
+          payload: NonNullable<Json>;
           provider?: string;
           provider_event_id: string;
           received_at?: string;
         };
         Update: {
           event_type?: string;
-          payload?: Json;
+          payload?: NonNullable<Json>;
           provider?: string;
           provider_event_id?: string;
           received_at?: string;
@@ -971,6 +1039,7 @@ export type Database = {
           storage_path: string;
           width: number | null;
         };
+        ComputedFields: never;
         Insert: {
           blurhash?: string | null;
           created_at?: string;
@@ -1017,6 +1086,7 @@ export type Database = {
           provider: string | null;
           provider_plan_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           active?: boolean;
           amount_minor: number;
@@ -1060,6 +1130,7 @@ export type Database = {
           name: string;
           sort_order: number;
         };
+        ComputedFields: never;
         Insert: {
           active?: boolean;
           code: string;
@@ -1086,38 +1157,39 @@ export type Database = {
         Row: {
           age_max: number;
           age_min: number;
-          dealbreakers: Json;
+          dealbreakers: NonNullable<Json>;
           distance_unit: string;
           intentions: Database["public"]["Enums"]["relationship_intention"][];
           max_distance_km: number;
           profile_id: string;
           show_genders: string[];
           updated_at: string;
-          weights: Json;
+          weights: NonNullable<Json>;
         };
+        ComputedFields: never;
         Insert: {
           age_max?: number;
           age_min?: number;
-          dealbreakers?: Json;
+          dealbreakers?: NonNullable<Json>;
           distance_unit?: string;
           intentions?: Database["public"]["Enums"]["relationship_intention"][];
           max_distance_km?: number;
           profile_id: string;
           show_genders?: string[];
           updated_at?: string;
-          weights?: Json;
+          weights?: NonNullable<Json>;
         };
         Update: {
           age_max?: number;
           age_min?: number;
-          dealbreakers?: Json;
+          dealbreakers?: NonNullable<Json>;
           distance_unit?: string;
           intentions?: Database["public"]["Enums"]["relationship_intention"][];
           max_distance_km?: number;
           profile_id?: string;
           show_genders?: string[];
           updated_at?: string;
-          weights?: Json;
+          weights?: NonNullable<Json>;
         };
         Relationships: [
           {
@@ -1139,6 +1211,7 @@ export type Database = {
           show_online_status: boolean;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           hide_age?: boolean;
           hide_distance?: boolean;
@@ -1172,6 +1245,7 @@ export type Database = {
           interest_id: number;
           profile_id: string;
         };
+        ComputedFields: never;
         Insert: {
           interest_id: number;
           profile_id: string;
@@ -1214,6 +1288,7 @@ export type Database = {
           timezone: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           birth_date?: string | null;
           created_at?: string;
@@ -1263,6 +1338,7 @@ export type Database = {
           profile_id: string;
           prompt_id: number;
         };
+        ComputedFields: never;
         Insert: {
           answer: string;
           position: number;
@@ -1315,6 +1391,7 @@ export type Database = {
           updated_at: string;
           verified_at: string | null;
         };
+        ComputedFields: never;
         Insert: {
           bio?: string | null;
           city?: string | null;
@@ -1367,6 +1444,7 @@ export type Database = {
           id: number;
           text: string;
         };
+        ComputedFields: never;
         Insert: {
           active?: boolean;
           id?: never;
@@ -1390,6 +1468,7 @@ export type Database = {
           profile_id: string;
           user_agent: string | null;
         };
+        ComputedFields: never;
         Insert: {
           auth: string;
           created_at?: string;
@@ -1437,6 +1516,7 @@ export type Database = {
           reviewed_by: string | null;
           status: Database["public"]["Enums"]["report_status"];
         };
+        ComputedFields: never;
         Insert: {
           action?: string | null;
           created_at?: string;
@@ -1512,6 +1592,7 @@ export type Database = {
           subject_id: string | null;
           subject_name: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           dismissed_at?: string | null;
@@ -1558,6 +1639,7 @@ export type Database = {
           role: Database["public"]["Enums"]["staff_role"];
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           granted_by?: string | null;
@@ -1586,6 +1668,7 @@ export type Database = {
           status: Database["public"]["Enums"]["subscription_status"];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           cancel_at_period_end?: boolean;
           created_at?: string;
@@ -1648,6 +1731,7 @@ export type Database = {
           status: Database["public"]["Enums"]["verification_status"];
           storage_path: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
@@ -1731,12 +1815,18 @@ export type Database = {
         }[];
       };
       comfort_check: { Args: { p_match_id: string }; Returns: Json };
-      compact_photo_positions: { Args: never; Returns: undefined };
+      compact_photo_positions: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
       complete_notification: {
         Args: { p_error?: string; p_id: number; p_ok: boolean };
         Returns: undefined;
       };
-      complete_onboarding: { Args: never; Returns: undefined };
+      complete_onboarding: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
       conversation_seen_at: { Args: { p_match_id: string }; Returns: string };
       create_date_share: { Args: { p_plan_id: string }; Returns: string };
       create_report: {
@@ -1759,22 +1849,25 @@ export type Database = {
         }[];
       };
       dismiss_safety_notice: { Args: { p_id: string }; Returns: undefined };
-      export_my_data: { Args: never; Returns: Json };
+      export_my_data: { Args: Record<PropertyKey, never>; Returns: Json };
       get_daily_picks: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           profile_id: string;
           reasons: Json;
           score: number;
         }[];
       };
-      likes_received_summary: { Args: never; Returns: Json };
+      likes_received_summary: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       mark_conversation_read: {
         Args: { p_match_id: string };
         Returns: undefined;
       };
       my_conversations: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           hidden: boolean;
           last_message_at: string;
@@ -1788,12 +1881,15 @@ export type Database = {
           unread_count: number;
         }[];
       };
-      my_features: { Args: never; Returns: Json };
-      my_membership: { Args: never; Returns: Json };
-      my_safety_advisory: { Args: never; Returns: Json };
-      my_staff_roles: { Args: never; Returns: string[] };
-      next_photo_position: { Args: never; Returns: number };
-      notifications_due: { Args: never; Returns: boolean };
+      my_features: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_membership: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_safety_advisory: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_staff_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
+      next_photo_position: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
+      notifications_due: { Args: Record<PropertyKey, never>; Returns: boolean };
       orphaned_storage_files: {
         Args: { p_limit?: number };
         Returns: {
@@ -1859,7 +1955,10 @@ export type Database = {
         Returns: undefined;
       };
       reorder_photos: { Args: { p_ids: string[] }; Returns: undefined };
-      request_account_deletion: { Args: never; Returns: undefined };
+      request_account_deletion: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
       respond_to_date: {
         Args: { p_accept: boolean; p_plan_id: string };
         Returns: {
@@ -1883,7 +1982,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      restore_account: { Args: never; Returns: undefined };
+      restore_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       revoke_date_share: { Args: { p_token: string }; Returns: undefined };
       save_comfort_check: {
         Args: { p_items: string[]; p_match_id: string };
@@ -1965,6 +2064,19 @@ export type Database = {
       };
       set_timezone: { Args: { p_timezone: string }; Returns: undefined };
       shared_date: { Args: { p_token: string }; Returns: Json };
+      staff_contact_messages: {
+        Args: { p_limit?: number; p_status?: string };
+        Returns: {
+          created_at: string;
+          email: string;
+          id: string;
+          message: string;
+          name: string;
+          status: string;
+          topic: string;
+          user_id: string;
+        }[];
+      };
       staff_decide_verification: {
         Args: { p_approve: boolean; p_note?: string; p_request: string };
         Returns: string;
@@ -1989,6 +2101,7 @@ export type Database = {
           status: Database["public"]["Enums"]["report_status"];
         }[];
       };
+      staff_member_detail: { Args: { p_id: string }; Returns: Json };
       staff_moderate_photo: {
         Args: { p_approve: boolean; p_note?: string; p_photo: string };
         Returns: undefined;
@@ -2016,7 +2129,7 @@ export type Database = {
           submitted_at: string;
         }[];
       };
-      staff_queue_counts: { Args: never; Returns: Json };
+      staff_queue_counts: { Args: Record<PropertyKey, never>; Returns: Json };
       staff_report_detail: { Args: { p_report: string }; Returns: Json };
       staff_resolve_report: {
         Args: {
@@ -2027,6 +2140,25 @@ export type Database = {
         };
         Returns: Json;
       };
+      staff_search_members: {
+        Args: { p_limit?: number; p_query: string };
+        Returns: {
+          approved_photos: number;
+          created_at: string;
+          display_name: string;
+          email: string;
+          id: string;
+          last_active_at: string;
+          open_reports: number;
+          status: Database["public"]["Enums"]["profile_status"];
+          status_reason: string;
+          verified: boolean;
+        }[];
+      };
+      staff_set_contact_status: {
+        Args: { p_id: string; p_status: string };
+        Returns: undefined;
+      };
       staff_set_profile_status: {
         Args: {
           new_status: Database["public"]["Enums"]["profile_status"];
@@ -2035,8 +2167,19 @@ export type Database = {
         };
         Returns: undefined;
       };
+      staff_watchlist: {
+        Args: { p_limit?: number };
+        Returns: {
+          created_at: string;
+          display_name: string;
+          id: string;
+          score: number;
+          signals: Json;
+          status: Database["public"]["Enums"]["profile_status"];
+        }[];
+      };
       start_verification: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           created_at: string;
           id: string;
@@ -2056,6 +2199,15 @@ export type Database = {
         };
       };
       submit_birth_date: { Args: { p_birth_date: string }; Returns: boolean };
+      submit_date_feedback: {
+        Args: {
+          p_felt_safe: boolean;
+          p_outcome: Database["public"]["Enums"]["date_outcome"];
+          p_plan_id: string;
+          p_rating: Database["public"]["Enums"]["date_rating"];
+        };
+        Returns: undefined;
+      };
       submit_verification: {
         Args: { p_path: string; p_request: string };
         Returns: undefined;
@@ -2064,8 +2216,11 @@ export type Database = {
         Args: { p_action: string; p_note?: string; p_target: string };
         Returns: Json;
       };
-      touch_last_active: { Args: never; Returns: undefined };
-      undo_last_pass: { Args: never; Returns: string };
+      touch_last_active: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
+      undo_last_pass: { Args: Record<PropertyKey, never>; Returns: string };
       unmatch: {
         Args: {
           p_feedback?: Database["public"]["Enums"]["unmatch_feedback"];
@@ -2073,7 +2228,10 @@ export type Database = {
         };
         Returns: undefined;
       };
-      unread_conversations_count: { Args: never; Returns: number };
+      unread_conversations_count: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       unsend_message: {
         Args: { p_message_id: string };
         Returns: {
@@ -2130,13 +2288,23 @@ export type Database = {
     Enums: {
       affection_pace: "slow" | "steady" | "quick";
       cuddle_style: "big_spoon" | "little_spoon" | "either" | "not_sure";
+      date_outcome: "met" | "no_show" | "rescheduled" | "cancelled";
       date_plan_status: "proposed" | "confirmed" | "declined" | "cancelled";
+      date_rating: "great" | "good" | "not_for_me";
       like_kind: "like" | "super";
       match_end_reason: "unmatch" | "block" | "moderation" | "account_deleted";
       message_kind: "text" | "voice" | "photo" | "gif";
       moderation_status: "pending" | "approved" | "rejected";
       notification_channel: "email" | "push";
-      notification_kind: "match" | "message" | "fraud_ban";
+      notification_kind:
+        | "match"
+        | "message"
+        | "fraud_ban"
+        | "likes"
+        | "date_proposed"
+        | "date_confirmed"
+        | "profile_live"
+        | "photo_rejected";
       profile_status:
         "onboarding" | "active" | "paused" | "suspended" | "banned" | "deleted";
       relationship_intention:
@@ -2305,13 +2473,24 @@ export const Constants = {
     Enums: {
       affection_pace: ["slow", "steady", "quick"],
       cuddle_style: ["big_spoon", "little_spoon", "either", "not_sure"],
+      date_outcome: ["met", "no_show", "rescheduled", "cancelled"],
       date_plan_status: ["proposed", "confirmed", "declined", "cancelled"],
+      date_rating: ["great", "good", "not_for_me"],
       like_kind: ["like", "super"],
       match_end_reason: ["unmatch", "block", "moderation", "account_deleted"],
       message_kind: ["text", "voice", "photo", "gif"],
       moderation_status: ["pending", "approved", "rejected"],
       notification_channel: ["email", "push"],
-      notification_kind: ["match", "message", "fraud_ban"],
+      notification_kind: [
+        "match",
+        "message",
+        "fraud_ban",
+        "likes",
+        "date_proposed",
+        "date_confirmed",
+        "profile_live",
+        "photo_rejected",
+      ],
       profile_status: [
         "onboarding",
         "active",

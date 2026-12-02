@@ -6,17 +6,21 @@ import { isPushConfigured, sendPushToMember } from "@/lib/push";
 import { createServiceClient } from "@/lib/supabase/server";
 import { safeTimeZone } from "@/features/messaging/copy";
 import {
+  dateEmail,
   fraudBanEmail,
+  likesEmail,
   matchEmail,
   messageEmail,
+  photoReviewEmail,
   pushPayload,
+  type NotificationKind,
   type Rendered,
 } from "./templates";
 import { unsubscribeToken, type EmailTopic } from "./tokens";
 
 type Claimed = {
   id: number;
-  kind: "match" | "message" | "fraud_ban";
+  kind: NotificationKind;
   channel: "email" | "push";
   profile_id: string;
   email: string;
@@ -59,23 +63,48 @@ export function render(n: Claimed): {
       }),
     };
   }
-  const topic: EmailTopic = n.kind === "match" ? "matches" : "messages";
+  if (n.kind === "profile_live" || n.kind === "photo_rejected") {
+    return {
+      email: photoReviewEmail({
+        kind: n.kind,
+        recipient: n.recipient_name,
+        url: `${site()}${n.kind === "profile_live" ? "/app/discover" : "/app/me/edit/photos"}`,
+      }),
+    };
+  }
+  const topic: EmailTopic =
+    n.kind === "match" || n.kind === "likes" ? "matches" : "messages";
   const u = unsubscribe(n.profile_id, topic);
   const url = `${site()}/app/matches/${n.ref_id}`;
   const email =
-    n.kind === "match"
-      ? matchEmail({
+    n.kind === "likes"
+      ? likesEmail({
           recipient: n.recipient_name,
-          other: n.other_name,
-          url,
+          count: Number(n.other_name) || 1,
+          url: `${site()}/app/likes`,
           unsubscribeUrl: u.page,
         })
-      : messageEmail({
-          recipient: n.recipient_name,
-          other: n.other_name,
-          url,
-          unsubscribeUrl: u.page,
-        });
+      : n.kind === "date_proposed" || n.kind === "date_confirmed"
+        ? dateEmail({
+            kind: n.kind,
+            recipient: n.recipient_name,
+            other: n.other_name,
+            url,
+            unsubscribeUrl: u.page,
+          })
+        : n.kind === "match"
+          ? matchEmail({
+              recipient: n.recipient_name,
+              other: n.other_name,
+              url,
+              unsubscribeUrl: u.page,
+            })
+          : messageEmail({
+              recipient: n.recipient_name,
+              other: n.other_name,
+              url,
+              unsubscribeUrl: u.page,
+            });
   return {
     email,
     headers: {

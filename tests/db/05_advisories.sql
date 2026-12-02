@@ -1,6 +1,7 @@
 -- Migration 7: country safety advisories and free incognito where it matters.
 \set ON_ERROR_STOP on
 \set QUIET on
+select tests.paywall(true); -- these tests cover paid-plan gating (dormant at launch)
 
 select tests.ok((select count(*) = 65 from public.country_rules where advisory = 'same_sex_criminalised'), '65 advisory countries');
 select tests.ok((select not allowed from public.country_rules where country_code = 'IR'), 'sanctions block survives the advisory upsert');
@@ -25,3 +26,5 @@ select tests.as_user('00000000-0000-0000-0000-00000000a702');
 select tests.ok(public.my_safety_advisory() is null, 'no advisory for Germany');
 select tests.throws($$select public.set_incognito(true)$$, 'incognito still gated in Germany');
 reset role;
+reset role;
+select tests.paywall(false);
