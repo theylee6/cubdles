@@ -15,7 +15,7 @@ const LINK_ERRORS: Record<string, string> = {
   link: "That link has expired or was already used. Please log in, or request a new link.",
   callback: "We couldn't finish signing you in. Please try again.",
   link_other_browser:
-    "Your email is confirmed. Log in below to carry on (the link opened in a different browser).",
+    "That link opened in a different browser from the one you used. If you were confirming your email, that's done: log in below. If you were resetting your password, request a new link and open it in this browser.",
   not_configured: "Sign-in isn't switched on yet. Please try again later.",
   google_unavailable:
     "Google sign-in isn't available right now. Please use email instead.",
