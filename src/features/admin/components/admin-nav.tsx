@@ -9,6 +9,9 @@ const LINKS = [
   { href: "/admin/photos", label: "Photos" },
   { href: "/admin/reports", label: "Reports" },
   { href: "/admin/verifications", label: "Verifications" },
+  { href: "/admin/watchlist", label: "Watchlist" },
+  { href: "/admin/members", label: "Members" },
+  { href: "/admin/support", label: "Support" },
 ];
 
 export function AdminNav() {

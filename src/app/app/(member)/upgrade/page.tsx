@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Check } from "lucide-react";
@@ -5,6 +6,7 @@ import { Card, Notice } from "@/components/ui/primitives";
 import { PageHeader, PageSkeleton } from "@/features/member/page-header";
 import { CheckoutButton } from "@/features/billing/components/checkout-button";
 import { getBuyablePrices, getMembership } from "@/features/billing/data";
+import { isMonetisationEnabled } from "@/lib/monetisation";
 import { requireActiveMember } from "@/lib/auth/member";
 import {
   FEATURE_LABELS,
@@ -28,6 +30,8 @@ export default function UpgradePage() {
 }
 
 async function Upgrade() {
+  // Free launch: there is nothing to buy.
+  if (!isMonetisationEnabled()) redirect("/app/discover");
   const me = await requireActiveMember("/app/upgrade");
   const supabase = await createClient();
   const { data: profile } = await supabase

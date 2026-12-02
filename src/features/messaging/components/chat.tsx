@@ -61,6 +61,7 @@ import {
   type ChatMessage,
   type ChatState,
   type ComfortState,
+  type DateFeedback,
   type DatePlan,
   type GifMedia,
   type Message,
@@ -99,6 +100,7 @@ export type ChatProps = {
   initialState?: ChatState | null;
   initialPlan?: DatePlan | null;
   initialComfort?: ComfortState | null;
+  initialPlanFeedback?: DateFeedback | null;
   openers?: string[];
   gifsEnabled?: boolean;
   timeZone: string;
@@ -126,6 +128,7 @@ export function Chat({
   initialState = null,
   initialPlan = null,
   initialComfort = null,
+  initialPlanFeedback = null,
   openers = [],
   gifsEnabled = false,
   timeZone,
@@ -788,6 +791,9 @@ export function Chat({
                 signal({ kind: "plan" });
               }}
               onPlan={() => setSheet("plan")}
+              feedback={initialPlanFeedback}
+              onReport={() => setReport({})}
+              nowMs={nowMs}
             />
           ) : null}
           {comfort?.other_answered && !comfort.mine ? (

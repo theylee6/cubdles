@@ -2,9 +2,14 @@ import Link from "next/link";
 import { Wordmark } from "@/components/brand";
 import { Container } from "@/components/ui/primitives";
 
-export const metadata = { title: "Set up your profile", robots: { index: false } };
+export const metadata = {
+  title: "Set up your profile",
+  robots: { index: false },
+};
 
-export default function OnboardingLayout({ children }: LayoutProps<"/onboarding">) {
+export default function OnboardingLayout({
+  children,
+}: LayoutProps<"/onboarding">) {
   return (
     <div className="min-h-dvh">
       <header className="border-b border-oat/60">

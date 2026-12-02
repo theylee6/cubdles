@@ -101,3 +101,52 @@ export async function decideVerificationAction(
   revalidatePath("/admin", "layout");
   return { ok: true };
 }
+
+const MEMBER_STATUSES = ["active", "suspended", "banned"] as const;
+
+/** Suspend, ban or restore a member. Always needs a reason; audited in the database. */
+export async function setMemberStatusAction(
+  memberId: string,
+  status: string,
+  reason: string,
+): Promise<Result> {
+  const s = MEMBER_STATUSES.find((x) => x === status);
+  if (!z.uuid().safeParse(memberId).success || !s)
+    return { ok: false, message: "That didn't work." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("staff_set_profile_status", {
+    target: memberId,
+    new_status: s,
+    reason: reason.trim().slice(0, 300),
+  });
+  if (error) return { ok: false, message: staffError(error.message) };
+  revalidatePath(`/admin/members/${memberId}`);
+  return {
+    ok: true,
+    message:
+      s === "active"
+        ? "Member restored."
+        : s === "banned"
+          ? "Member banned."
+          : "Member suspended.",
+  };
+}
+
+export async function setContactStatusAction(
+  id: string,
+  status: "new" | "open" | "closed",
+): Promise<Result> {
+  if (
+    !z.uuid().safeParse(id).success ||
+    !["new", "open", "closed"].includes(status)
+  )
+    return { ok: false, message: "That didn't work." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("staff_set_contact_status", {
+    p_id: id,
+    p_status: status,
+  });
+  if (error) return { ok: false, message: staffError(error.message) };
+  revalidatePath("/admin/support");
+  return { ok: true };
+}

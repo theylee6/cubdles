@@ -226,3 +226,126 @@ export async function getPendingVerifications(): Promise<
     submittedAt: r.submitted_at,
   }));
 }
+
+// ---------------------------------------------------------------------------
+// Members, watchlist, support inbox
+// ---------------------------------------------------------------------------
+export type MemberRow = {
+  id: string;
+  display_name: string | null;
+  email: string | null;
+  status: string;
+  status_reason: string | null;
+  created_at: string;
+  last_active_at: string | null;
+  verified: boolean;
+  approved_photos: number;
+  open_reports: number;
+};
+
+export async function searchMembers(query: string): Promise<MemberRow[]> {
+  const q = query.trim();
+  if (q.length < 2) return [];
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("staff_search_members", {
+    p_query: q,
+    p_limit: 50,
+  });
+  return (data ?? []) as MemberRow[];
+}
+
+export type Signal = { code: string; weight: number; count: number };
+
+export const SIGNAL_LABELS: Record<string, string> = {
+  open_reports: "Open reports",
+  blocked_by_many: "Blocked by 3+ people in 30 days",
+  contact_or_money_pattern: "Phone/UPI/money talk in 3+ chats this week",
+  no_show_reports: "2+ dates said they didn't show",
+  felt_unsafe_after_date: "A date said they didn't feel safe",
+  like_flood_24h: "80+ likes in 24 hours",
+  new_account_high_activity: "New account with heavy liking",
+};
+
+export type MemberDetail = {
+  id: string;
+  name: string | null;
+  email: string | null;
+  status: string;
+  status_reason: string | null;
+  created_at: string;
+  last_active_at: string | null;
+  verified: boolean;
+  country_code: string | null;
+  city: string | null;
+  intention: string | null;
+  email_confirmed: boolean;
+  photos: { id: string; path: string; status: string }[];
+  reports: { id: string; reason: string; status: string; created_at: string }[];
+  reports_made: number;
+  blocked_by: number;
+  matches: number;
+  messages_7d: number;
+  likes_24h: number;
+  signals: Signal[];
+  history: {
+    action: string;
+    after: Record<string, unknown> | null;
+    created_at: string;
+  }[];
+  photoUrls: Record<string, string>;
+};
+
+/** Opening a member's record is audited by the database. */
+export async function getMemberDetail(
+  id: string,
+): Promise<MemberDetail | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("staff_member_detail", {
+    p_id: id,
+  });
+  if (error || !data) return null;
+  const d = data as unknown as Omit<MemberDetail, "photoUrls">;
+  const urls = await sign(
+    supabase,
+    d.photos.map((p) => p.path),
+  );
+  return { ...d, photoUrls: Object.fromEntries(urls) };
+}
+
+export type WatchRow = {
+  id: string;
+  display_name: string | null;
+  status: string;
+  created_at: string;
+  score: number;
+  signals: Signal[];
+};
+
+export async function getWatchlist(): Promise<WatchRow[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("staff_watchlist", { p_limit: 100 });
+  return (data ?? []) as unknown as WatchRow[];
+}
+
+export type ContactRow = {
+  id: string;
+  name: string;
+  email: string;
+  topic: string;
+  message: string;
+  status: string;
+  user_id: string | null;
+  created_at: string;
+};
+
+export async function getContactMessages(
+  status: "new" | "open" | "closed",
+): Promise<ContactRow[] | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("staff_contact_messages", {
+    p_status: status,
+    p_limit: 200,
+  });
+  if (error) return null;
+  return (data ?? []) as ContactRow[];
+}

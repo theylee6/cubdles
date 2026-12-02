@@ -3,12 +3,18 @@
  * Keeps uploads small (well under the 4 MB limit) and converts formats the browser can
  * decode but the server can't (e.g. HEIC on Safari). The server re-validates everything.
  */
-export async function prepareImageForUpload(file: File, maxSide = 2000, quality = 0.88): Promise<Blob> {
+export async function prepareImageForUpload(
+  file: File,
+  maxSide = 2000,
+  quality = 0.88,
+): Promise<Blob> {
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   } catch {
-    throw new Error("We couldn't open that file. Please choose a JPG, PNG or WebP photo.");
+    throw new Error(
+      "We couldn't open that file. Please choose a JPG, PNG or WebP photo.",
+    );
   }
 
   const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
@@ -23,7 +29,9 @@ export async function prepareImageForUpload(file: File, maxSide = 2000, quality 
   ctx.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
 
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/jpeg", quality),
+  );
   if (!blob) throw new Error("Your browser couldn't prepare that photo.");
   return blob;
 }

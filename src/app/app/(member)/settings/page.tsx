@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { isMonetisationEnabled } from "@/lib/monetisation";
+import { AccountSecurity } from "@/features/settings/account-security";
 import { Suspense } from "react";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/primitives";
@@ -104,42 +106,44 @@ async function Settings() {
         </div>
       </Card>
 
-      <Card className="flex flex-col gap-3">
-        <h2 className="text-xl">Membership</h2>
-        {membership.planCode === "plus" && membership.subscription ? (
-          <>
-            <p className="text-sm">
-              <strong>{membership.subscription.planName}</strong>
-              {membership.subscription.amountMinor !== null &&
-              membership.subscription.currency
-                ? ` · ${formatMoney(membership.subscription.amountMinor, membership.subscription.currency)} every ${membership.subscription.periodMonths === 1 ? "month" : `${membership.subscription.periodMonths} months`}`
-                : ""}
-            </p>
+      {isMonetisationEnabled() || membership.planCode === "plus" ? (
+        <Card className="flex flex-col gap-3">
+          <h2 className="text-xl">Membership</h2>
+          {membership.planCode === "plus" && membership.subscription ? (
+            <>
+              <p className="text-sm">
+                <strong>{membership.subscription.planName}</strong>
+                {membership.subscription.amountMinor !== null &&
+                membership.subscription.currency
+                  ? ` · ${formatMoney(membership.subscription.amountMinor, membership.subscription.currency)} every ${membership.subscription.periodMonths === 1 ? "month" : `${membership.subscription.periodMonths} months`}`
+                  : ""}
+              </p>
+              <p className="text-sm text-mocha">
+                {membership.subscription.cancelAtPeriodEnd ||
+                membership.subscription.status === "cancelled"
+                  ? `Cancelled. You have Plus until ${periodEnd ?? "the end of this period"}.`
+                  : membership.subscription.status === "pending"
+                    ? "Your last renewal payment didn't go through; Razorpay will retry. Please check your payment method."
+                    : `Renews${periodEnd ? ` on ${periodEnd}` : " automatically"}.`}
+              </p>
+              {!membership.subscription.cancelAtPeriodEnd &&
+              membership.subscription.status !== "cancelled" ? (
+                <CancelMembershipButton until={periodEnd} />
+              ) : null}
+            </>
+          ) : (
             <p className="text-sm text-mocha">
-              {membership.subscription.cancelAtPeriodEnd ||
-              membership.subscription.status === "cancelled"
-                ? `Cancelled. You have Plus until ${periodEnd ?? "the end of this period"}.`
-                : membership.subscription.status === "pending"
-                  ? "Your last renewal payment didn't go through; Razorpay will retry. Please check your payment method."
-                  : `Renews${periodEnd ? ` on ${periodEnd}` : " automatically"}.`}
+              You&rsquo;re on the free plan.{" "}
+              <Link
+                href="/app/upgrade"
+                className="text-clay underline underline-offset-4"
+              >
+                See Cubdles Plus
+              </Link>
             </p>
-            {!membership.subscription.cancelAtPeriodEnd &&
-            membership.subscription.status !== "cancelled" ? (
-              <CancelMembershipButton until={periodEnd} />
-            ) : null}
-          </>
-        ) : (
-          <p className="text-sm text-mocha">
-            You&rsquo;re on the free plan.{" "}
-            <Link
-              href="/app/upgrade"
-              className="text-clay underline underline-offset-4"
-            >
-              See Cubdles Plus
-            </Link>
-          </p>
-        )}
-      </Card>
+          )}
+        </Card>
+      ) : null}
 
       <Card className="flex flex-col gap-2">
         <h2 className="text-xl">Notifications</h2>
@@ -165,6 +169,11 @@ async function Settings() {
       <Card>
         <h2 className="mb-1 text-xl">Privacy</h2>
         {privacy ? <PrivacyForm initial={privacy} /> : null}
+      </Card>
+
+      <Card className="flex flex-col gap-3">
+        <h2 className="text-xl">Sign-in and security</h2>
+        <AccountSecurity email={me.email ?? null} />
       </Card>
 
       <Card className="flex flex-col gap-3">

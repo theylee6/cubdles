@@ -20,7 +20,10 @@ async function handle(request: NextRequest) {
     return NextResponse.json({ error: "unauthorised" }, { status: 401 });
   }
   // With no channel set up, leave everything queued so nothing is lost.
-  if ((!isEmailConfigured() && !isPushConfigured()) || !serverEnv.SUPABASE_SERVICE_ROLE_KEY) {
+  if (
+    (!isEmailConfigured() && !isPushConfigured()) ||
+    !serverEnv.SUPABASE_SERVICE_ROLE_KEY
+  ) {
     return NextResponse.json({ configured: false }, { status: 503 });
   }
   try {

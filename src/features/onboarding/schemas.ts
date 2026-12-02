@@ -46,7 +46,9 @@ export const birthdaySchema = z.object({
       const age = ageOn(new Date(`${v}T00:00:00Z`), new Date());
       return age >= 0 && age <= 100;
     }, "That date doesn't look right."),
-  consent: z.literal("on", { error: "Please accept the Terms and Privacy Policy to continue." }),
+  consent: z.literal("on", {
+    error: "Please accept the Terms and Privacy Policy to continue.",
+  }),
 });
 
 export const basicsSchema = z.object({
@@ -56,20 +58,40 @@ export const basicsSchema = z.object({
     .min(1, "Tell us what to call you.")
     .max(40, "Keep it under 40 characters.")
     .regex(/^[\p{L}\p{M}' .-]+$/u, "Use letters only — no numbers or links.")
-    .refine((v) => !/(^|\s)www\.|\.\p{L}{2,}(\s|$)/iu.test(v), "Use letters only — no numbers or links."),
-  genderGroup: z.enum(values(GENDER_GROUPS), { error: "Choose the option that fits best." }),
+    .refine(
+      (v) => !/(^|\s)www\.|\.\p{L}{2,}(\s|$)/iu.test(v),
+      "Use letters only — no numbers or links.",
+    ),
+  genderGroup: z.enum(values(GENDER_GROUPS), {
+    error: "Choose the option that fits best.",
+  }),
   genderIdentity: optionalText(40),
   pronouns: optionalText(30),
 });
 
 export const lookingForSchema = z
   .object({
-    intention: z.enum(values(INTENTIONS), { error: "Choose what you're looking for." }),
-    showGenders: z.array(z.enum(values(SHOW_ME))).min(1, "Choose at least one."),
-    ageMin: z.coerce.number({ error: "Enter an age." }).int().min(18, "18 is the youngest.").max(99),
-    ageMax: z.coerce.number({ error: "Enter an age." }).int().min(18).max(99, "99 is the oldest."),
+    intention: z.enum(values(INTENTIONS), {
+      error: "Choose what you're looking for.",
+    }),
+    showGenders: z
+      .array(z.enum(values(SHOW_ME)))
+      .min(1, "Choose at least one."),
+    ageMin: z.coerce
+      .number({ error: "Enter an age." })
+      .int()
+      .min(18, "18 is the youngest.")
+      .max(99),
+    ageMax: z.coerce
+      .number({ error: "Enter an age." })
+      .int()
+      .min(18)
+      .max(99, "99 is the oldest."),
   })
-  .refine((v) => v.ageMin <= v.ageMax, { message: "The first age should be the smaller one.", path: ["ageMax"] });
+  .refine((v) => v.ageMin <= v.ageMax, {
+    message: "The first age should be the smaller one.",
+    path: ["ageMax"],
+  });
 
 export const locationSchema = z
   .object({
@@ -77,22 +99,44 @@ export const locationSchema = z
     lat: z.coerce.number().min(-90).max(90).optional(),
     lng: z.coerce.number().min(-180).max(180).optional(),
     cityId: z.coerce.number().int().positive().optional(),
-    timezone: z.string().max(64).regex(/^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)*$/).optional().or(z.literal("").transform(() => undefined)),
+    timezone: z
+      .string()
+      .max(64)
+      .regex(/^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)*$/)
+      .optional()
+      .or(z.literal("").transform(() => undefined)),
     distanceKm: z.coerce
       .number()
-      .refine((v) => (DISTANCES_KM as readonly number[]).includes(v), "Choose a distance."),
+      .refine(
+        (v) => (DISTANCES_KM as readonly number[]).includes(v),
+        "Choose a distance.",
+      ),
   })
-  .refine((v) => (v.mode === "device" ? v.lat !== undefined && v.lng !== undefined : v.cityId !== undefined), {
-    message: "Share your location or choose your city.",
-    path: ["cityId"],
-  });
+  .refine(
+    (v) =>
+      v.mode === "device"
+        ? v.lat !== undefined && v.lng !== undefined
+        : v.cityId !== undefined,
+    {
+      message: "Share your location or choose your city.",
+      path: ["cityId"],
+    },
+  );
 
 export const affectionSchema = z.object({
-  cuddleStyle: z.enum(values(CUDDLE_STYLES), { error: "Choose one — 'Not sure yet' is fine." }),
+  cuddleStyle: z.enum(values(CUDDLE_STYLES), {
+    error: "Choose one — 'Not sure yet' is fine.",
+  }),
   pace: z.enum(values(PACES), { error: "Choose the pace that feels right." }),
-  touchComfort: z.coerce.number({ error: "Choose a number." }).int().min(1, "Choose a number.").max(5),
+  touchComfort: z.coerce
+    .number({ error: "Choose a number." })
+    .int()
+    .min(1, "Choose a number.")
+    .max(5),
   publicAffection: z.coerce.number().int().min(1).max(5).optional(),
-  loveLanguages: z.array(z.enum(values(LOVE_LANGUAGES))).max(2, "Choose up to two."),
+  loveLanguages: z
+    .array(z.enum(values(LOVE_LANGUAGES)))
+    .max(2, "Choose up to two."),
 });
 
 const lifestyleShape = Object.fromEntries(
@@ -103,10 +147,16 @@ const lifestyleShape = Object.fromEntries(
       .optional()
       .or(z.literal("").transform(() => undefined)),
   ]),
-) as unknown as Record<keyof typeof LIFESTYLE_FIELDS, z.ZodType<string | undefined>>;
+) as unknown as Record<
+  keyof typeof LIFESTYLE_FIELDS,
+  z.ZodType<string | undefined>
+>;
 
 export const interestsSchema = z.object({
-  interestIds: z.array(z.coerce.number().int().positive()).min(3, "Pick at least 3.").max(10, "Pick up to 10."),
+  interestIds: z
+    .array(z.coerce.number().int().positive())
+    .min(3, "Pick at least 3.")
+    .max(10, "Pick up to 10."),
   ...lifestyleShape,
 });
 
@@ -115,16 +165,27 @@ export const promptsSchema = z.object({
     .array(
       z.object({
         promptId: z.coerce.number().int().positive(),
-        answer: z.string().trim().min(1, "Write a short answer.").max(200, "Keep it under 200 characters."),
+        answer: z
+          .string()
+          .trim()
+          .min(1, "Write a short answer.")
+          .max(200, "Keep it under 200 characters."),
       }),
     )
     .min(1, "Answer at least one prompt.")
     .max(3, "Up to three prompts.")
-    .refine((a) => new Set(a.map((x) => x.promptId)).size === a.length, "Choose a different prompt for each answer."),
+    .refine(
+      (a) => new Set(a.map((x) => x.promptId)).size === a.length,
+      "Choose a different prompt for each answer.",
+    ),
 });
 
 export const aboutSchema = z.object({
-  bio: z.string().trim().min(20, "A couple of sentences helps people say hello (20+ characters).").max(500, "Keep it under 500 characters."),
+  bio: z
+    .string()
+    .trim()
+    .min(20, "A couple of sentences helps people say hello (20+ characters).")
+    .max(500, "Keep it under 500 characters."),
   jobTitle: optionalText(60),
   education: optionalText(80),
 });

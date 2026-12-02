@@ -17,7 +17,11 @@ export default function OnboardingIndex() {
 async function Resume(): Promise<never> {
   const user = await requireUser("/onboarding");
   const supabase = await createClient();
-  const { data } = await supabase.from("profiles").select("status, onboarding_step").eq("id", user.id).single();
+  const { data } = await supabase
+    .from("profiles")
+    .select("status, onboarding_step")
+    .eq("id", user.id)
+    .single();
   if (!data || data.status !== "onboarding") redirect("/app");
   redirect(stepHref(currentStepSlug(data.onboarding_step)));
 }

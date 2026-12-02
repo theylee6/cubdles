@@ -13,6 +13,7 @@ import {
   toIso,
   verifyCheckoutSignature,
 } from "@/lib/payments/razorpay";
+import { isMonetisationEnabled } from "@/lib/monetisation";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 
 type StartResult =
@@ -25,7 +26,8 @@ export async function startCheckoutAction(
 ): Promise<StartResult> {
   if (!z.uuid().safeParse(priceId).success)
     return { ok: false, message: "Choose a plan." };
-  if (!isRazorpayConfigured())
+  // Free launch: no checkout, even if someone calls this directly.
+  if (!isMonetisationEnabled() || !isRazorpayConfigured())
     return { ok: false, message: "Payments aren't switched on yet." };
   const user = await getSessionUser();
   if (!user) return { ok: false, message: "Please log in again." };

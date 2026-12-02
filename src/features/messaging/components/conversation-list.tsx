@@ -18,7 +18,10 @@ function Avatar({
 }) {
   return (
     <span
-      className={cn("relative block shrink-0", size === "lg" ? "size-16" : "size-14")}
+      className={cn(
+        "relative block shrink-0",
+        size === "lg" ? "size-16" : "size-14",
+      )}
     >
       <span className="block size-full overflow-hidden rounded-full bg-linen">
         {c.photoUrl ? (

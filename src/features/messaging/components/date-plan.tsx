@@ -7,12 +7,13 @@ import { Sheet } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import {
   cancelDateAction,
+  dateFeedbackAction,
   proposeDateAction,
   respondDateAction,
   shareDateAction,
   stopSharingDateAction,
 } from "../actions";
-import type { DatePlan } from "../types";
+import type { DateFeedback, DatePlan } from "../types";
 
 function whenLabel(iso: string, timeZone: string) {
   return new Intl.DateTimeFormat("en-GB", {
@@ -39,6 +40,9 @@ export function DatePlanBanner({
   timeZone,
   onChange,
   onPlan,
+  feedback = null,
+  onReport,
+  nowMs = 0,
 }: {
   plan: DatePlan;
   meId: string;
@@ -46,6 +50,10 @@ export function DatePlanBanner({
   timeZone: string;
   onChange: (p: DatePlan) => void;
   onPlan: () => void;
+  /** My answer to "Did you meet?" (null until I answer). */
+  feedback?: DateFeedback | null;
+  onReport?: () => void;
+  nowMs?: number;
 }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -105,7 +113,9 @@ export function DatePlanBanner({
             </p>
           ) : null}
           {plan.note && !ended ? (
-            <p className="mt-1 line-clamp-2 text-sm text-mocha">&ldquo;{plan.note}&rdquo;</p>
+            <p className="mt-1 line-clamp-2 text-sm text-mocha">
+              &ldquo;{plan.note}&rdquo;
+            </p>
           ) : null}
           {error ? (
             <p role="alert" className="mt-1 text-sm text-alert">
@@ -183,6 +193,15 @@ export function DatePlanBanner({
           </div>
         </div>
       </div>
+      {plan.status === "confirmed" &&
+      nowMs > Date.parse(plan.starts_at) + 3_600_000 ? (
+        <DidYouMeet
+          planId={plan.id}
+          otherName={otherName}
+          initial={feedback}
+          onReport={onReport}
+        />
+      ) : null}
       <ShareDateSheet
         open={shareOpen}
         onClose={() => setShareOpen(false)}
@@ -402,5 +421,170 @@ function ShareDateSheet({
         </p>
       ) : null}
     </Sheet>
+  );
+}
+
+/**
+ * "Did you meet?" (Hinge's We Met idea, with safety first): private to you. No-shows and
+ * "I didn't feel safe" answers reach our moderators; nothing is shown to the other person.
+ */
+function DidYouMeet({
+  planId,
+  otherName,
+  initial,
+  onReport,
+}: {
+  planId: string;
+  otherName: string;
+  initial: DateFeedback | null;
+  onReport?: () => void;
+}) {
+  const [answer, setAnswer] = useState<DateFeedback | null>(initial);
+  const [step, setStep] = useState<"ask" | "how" | "done">(
+    initial ? "done" : "ask",
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  function save(f: DateFeedback) {
+    start(async () => {
+      const r = await dateFeedbackAction({
+        planId,
+        outcome: f.outcome,
+        rating: f.rating,
+        feltSafe: f.felt_safe,
+      });
+      if (!r.ok) return setError(r.message);
+      setError(null);
+      setAnswer(f);
+      setStep("done");
+    });
+  }
+
+  return (
+    <div className="mt-3 border-t border-oat/80 pt-3">
+      {step === "ask" ? (
+        <>
+          <p className="text-sm font-semibold">Did you meet {otherName}?</p>
+          <p className="text-xs text-mocha">
+            Only you see your answer. It helps us keep Cubdles safe.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button size="sm" disabled={pending} onClick={() => setStep("how")}>
+              Yes, we met
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={pending}
+              onClick={() =>
+                save({ outcome: "rescheduled", rating: null, felt_safe: null })
+              }
+            >
+              We moved it
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={pending}
+              onClick={() =>
+                save({ outcome: "cancelled", rating: null, felt_safe: null })
+              }
+            >
+              It was called off
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={pending}
+              onClick={() =>
+                save({ outcome: "no_show", rating: null, felt_safe: null })
+              }
+            >
+              They didn&rsquo;t show up
+            </Button>
+          </div>
+        </>
+      ) : null}
+      {step === "how" ? (
+        <>
+          <p className="text-sm font-semibold">How was it?</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              disabled={pending}
+              onClick={() =>
+                save({ outcome: "met", rating: "great", felt_safe: true })
+              }
+            >
+              Great
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={pending}
+              onClick={() =>
+                save({ outcome: "met", rating: "good", felt_safe: true })
+              }
+            >
+              Good
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={pending}
+              onClick={() =>
+                save({ outcome: "met", rating: "not_for_me", felt_safe: true })
+              }
+            >
+              Not for me
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={pending}
+              onClick={() =>
+                save({ outcome: "met", rating: "not_for_me", felt_safe: false })
+              }
+            >
+              I didn&rsquo;t feel safe
+            </Button>
+          </div>
+        </>
+      ) : null}
+      {step === "done" ? (
+        <p className="text-sm text-mocha">
+          {answer?.felt_safe === false
+            ? "Thank you for telling us. We're sorry. "
+            : answer?.outcome === "no_show"
+              ? "Sorry they didn't show. Thanks for letting us know. "
+              : "Thanks for letting us know. "}
+          {answer?.felt_safe === false || answer?.outcome === "no_show" ? (
+            onReport ? (
+              <button
+                type="button"
+                onClick={onReport}
+                className="font-semibold text-clay underline underline-offset-2"
+              >
+                Report {otherName}
+              </button>
+            ) : null
+          ) : (
+            <button
+              type="button"
+              onClick={() => setStep("ask")}
+              className="text-clay underline underline-offset-2"
+            >
+              Change answer
+            </button>
+          )}
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="mt-1 text-sm text-alert">
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }

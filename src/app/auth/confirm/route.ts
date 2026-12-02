@@ -4,7 +4,14 @@ import { isSupabaseConfigured } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/utils";
 
-const ALLOWED: EmailOtpType[] = ["signup", "email", "recovery", "email_change", "invite", "magiclink"];
+const ALLOWED: EmailOtpType[] = [
+  "signup",
+  "email",
+  "recovery",
+  "email_change",
+  "invite",
+  "magiclink",
+];
 
 /**
  * Email links (confirm signup, password recovery, email change) land here. Two shapes are accepted:
@@ -25,15 +32,25 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     // The code only works in the browser that started sign-up; elsewhere, ask them to log in instead.
-    return NextResponse.redirect(new URL(error ? "/login?error=link_other_browser" : next, origin));
+    return NextResponse.redirect(
+      new URL(error ? "/login?error=link_other_browser" : next, origin),
+    );
   }
 
-  if (!tokenHash || !type || !ALLOWED.includes(type) || !isSupabaseConfigured()) {
+  if (
+    !tokenHash ||
+    !type ||
+    !ALLOWED.includes(type) ||
+    !isSupabaseConfigured()
+  ) {
     return NextResponse.redirect(new URL("/login?error=link", origin));
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
+  const { error } = await supabase.auth.verifyOtp({
+    type,
+    token_hash: tokenHash,
+  });
   if (error) {
     return NextResponse.redirect(new URL("/login?error=link", origin));
   }

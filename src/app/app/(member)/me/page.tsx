@@ -8,6 +8,7 @@ import { PageHeader, PageSkeleton } from "@/features/member/page-header";
 import { SavedNotice } from "@/features/settings/saved-notice";
 import { EDIT_SECTIONS } from "@/features/settings/sections";
 import { VisibilityNotice } from "@/features/member/visibility";
+import { ProfileStrengthCard } from "@/features/member/profile-strength-card";
 import { requireActiveMember } from "@/lib/auth/member";
 import { VerificationCard } from "@/features/verification/components/verification-card";
 import { getVerificationState } from "@/features/verification/data";
@@ -53,7 +54,24 @@ async function Me() {
           aria-label="Edit your profile"
           className="flex flex-col gap-2 self-start"
         >
-          <VerificationCard state={verification} />
+          {card ? (
+            <ProfileStrengthCard
+              input={{
+                photos: card.photos.length,
+                bio: card.bio,
+                prompts: card.prompts,
+                interests: card.interests,
+                intention: card.intention,
+                job_title: card.job_title,
+                education: card.education,
+                affection: card.affection,
+                verified: Boolean(card.verified),
+              }}
+            />
+          ) : null}
+          <div id="verification">
+            <VerificationCard state={verification} />
+          </div>
           <h2 className="mt-4 mb-1 text-lg">Edit</h2>
           {EDIT_SECTIONS.map((s) => (
             <Link

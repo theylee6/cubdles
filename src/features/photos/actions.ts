@@ -9,7 +9,8 @@ import { friendlyDbError } from "@/features/onboarding/errors";
 import { loadOwnPhotos, type OwnPhoto } from "@/features/onboarding/data";
 import { PhotoRejectedError, processPhoto } from "./processing";
 
-export type PhotoActionResult = { ok: true; photos: OwnPhoto[] } | { ok: false; message: string };
+export type PhotoActionResult =
+  { ok: true; photos: OwnPhoto[] } | { ok: false; message: string };
 
 const BUCKET = "profile-photos";
 
@@ -20,39 +21,60 @@ async function context() {
   return { user, supabase: await createClient() };
 }
 
-const SIGNED_OUT: PhotoActionResult = { ok: false, message: "Your session has ended. Please log in again." };
+const SIGNED_OUT: PhotoActionResult = {
+  ok: false,
+  message: "Your session has ended. Please log in again.",
+};
 
 /** Upload one photo: validate + re-encode on the server, store privately, record it as pending review. */
-export async function uploadPhoto(formData: FormData): Promise<PhotoActionResult> {
+export async function uploadPhoto(
+  formData: FormData,
+): Promise<PhotoActionResult> {
   const ctx = await context();
   if (!ctx) return SIGNED_OUT;
   const { user, supabase } = ctx;
 
   const file = formData.get("photo");
-  if (!(file instanceof File)) return { ok: false, message: "Choose a photo to upload." };
+  if (!(file instanceof File))
+    return { ok: false, message: "Choose a photo to upload." };
 
-  const { data: position, error: posError } = await supabase.rpc("next_photo_position");
+  const { data: position, error: posError } = await supabase.rpc(
+    "next_photo_position",
+  );
   if (posError) return { ok: false, message: friendlyDbError(posError) };
-  if (position === null) return { ok: false, message: "You can have up to 6 photos. Remove one to add another." };
+  if (position === null)
+    return {
+      ok: false,
+      message: "You can have up to 6 photos. Remove one to add another.",
+    };
 
   let processed;
   try {
     processed = await processPhoto(new Uint8Array(await file.arrayBuffer()));
   } catch (e) {
-    if (e instanceof PhotoRejectedError) return { ok: false, message: e.userMessage };
+    if (e instanceof PhotoRejectedError)
+      return { ok: false, message: e.userMessage };
     console.error("photo processing failed", e);
-    return { ok: false, message: "We couldn't process that photo. Please try another." };
+    return {
+      ok: false,
+      message: "We couldn't process that photo. Please try another.",
+    };
   }
 
   const path = `${user.id}/${randomUUID()}.webp`;
-  const upload = await supabase.storage.from(BUCKET).upload(path, processed.data, {
-    contentType: processed.contentType,
-    cacheControl: "31536000",
-    upsert: false,
-  });
+  const upload = await supabase.storage
+    .from(BUCKET)
+    .upload(path, processed.data, {
+      contentType: processed.contentType,
+      cacheControl: "31536000",
+      upsert: false,
+    });
   if (upload.error) {
     console.error("photo upload failed", upload.error.message);
-    return { ok: false, message: "The upload didn't finish. Please try again." };
+    return {
+      ok: false,
+      message: "The upload didn't finish. Please try again.",
+    };
   }
 
   const { error: insertError } = await supabase.from("photos").insert({
@@ -86,8 +108,15 @@ export async function deletePhoto(photoId: string): Promise<PhotoActionResult> {
     .maybeSingle();
   if (error) return { ok: false, message: friendlyDbError(error) };
   if (removed) {
-    const { error: storageError } = await supabase.storage.from(BUCKET).remove([removed.storage_path]);
-    if (storageError) console.error("orphaned photo file", removed.storage_path, storageError.message); // swept by cleanup job (M8)
+    const { error: storageError } = await supabase.storage
+      .from(BUCKET)
+      .remove([removed.storage_path]);
+    if (storageError)
+      console.error(
+        "orphaned photo file",
+        removed.storage_path,
+        storageError.message,
+      ); // swept by cleanup job (M8)
   }
   await supabase.rpc("compact_photo_positions");
 
@@ -96,13 +125,22 @@ export async function deletePhoto(photoId: string): Promise<PhotoActionResult> {
 }
 
 /** Save a new order. `orderedIds` must contain every one of the member's photos. */
-export async function reorderPhotos(orderedIds: string[]): Promise<PhotoActionResult> {
+export async function reorderPhotos(
+  orderedIds: string[],
+): Promise<PhotoActionResult> {
   const ctx = await context();
   if (!ctx) return SIGNED_OUT;
   const { user, supabase } = ctx;
 
-  if (!Array.isArray(orderedIds) || orderedIds.length > 6 || orderedIds.some((id) => typeof id !== "string")) {
-    return { ok: false, message: "That didn't work. Please refresh and try again." };
+  if (
+    !Array.isArray(orderedIds) ||
+    orderedIds.length > 6 ||
+    orderedIds.some((id) => typeof id !== "string")
+  ) {
+    return {
+      ok: false,
+      message: "That didn't work. Please refresh and try again.",
+    };
   }
   const { error } = await supabase.rpc("reorder_photos", { p_ids: orderedIds });
   if (error) return { ok: false, message: friendlyDbError(error) };

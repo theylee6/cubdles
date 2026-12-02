@@ -15,9 +15,15 @@ const PROTECTED_PREFIXES = ["/app", "/onboarding", "/admin"];
  */
 export async function proxy(request: NextRequest) {
   // Unknown onboarding steps are a hard 404 (Cache Components streams pages, so the page itself can't set the status).
-  const stepMatch = request.nextUrl.pathname.match(/^\/onboarding\/([^/]+)\/?$/);
-  const editMatch = request.nextUrl.pathname.match(/^\/app\/me\/edit\/([^/]+)\/?$/);
-  const idMatch = request.nextUrl.pathname.match(/^\/(?:app\/matches|app\/profile|admin\/reports)\/([^/]+)\/?$/);
+  const stepMatch = request.nextUrl.pathname.match(
+    /^\/onboarding\/([^/]+)\/?$/,
+  );
+  const editMatch = request.nextUrl.pathname.match(
+    /^\/app\/me\/edit\/([^/]+)\/?$/,
+  );
+  const idMatch = request.nextUrl.pathname.match(
+    /^\/(?:app\/matches|app\/profile|admin\/reports|admin\/members)\/([^/]+)\/?$/,
+  );
   const shareMatch = request.nextUrl.pathname.match(/^\/d\/([^/]+)\/?$/);
   if (
     (stepMatch && !isStepSlug(decodeURIComponent(stepMatch[1]))) ||
@@ -25,7 +31,9 @@ export async function proxy(request: NextRequest) {
     (idMatch && !UUID.test(idMatch[1])) ||
     (shareMatch && !/^[A-Za-z0-9_-]{32,64}$/.test(shareMatch[1]))
   ) {
-    return NextResponse.rewrite(new URL("/_not-found", request.url), { status: 404 });
+    return NextResponse.rewrite(new URL("/_not-found", request.url), {
+      status: 404,
+    });
   }
 
   let response = NextResponse.next({ request });
@@ -38,9 +46,13 @@ export async function proxy(request: NextRequest) {
         return request.cookies.getAll();
       },
       setAll(cookiesToSet) {
-        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+        cookiesToSet.forEach(({ name, value }) =>
+          request.cookies.set(name, value),
+        );
         response = NextResponse.next({ request });
-        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        cookiesToSet.forEach(({ name, value, options }) =>
+          response.cookies.set(name, value, options),
+        );
       },
     },
   });
@@ -50,7 +62,10 @@ export async function proxy(request: NextRequest) {
   const signedIn = Boolean(data?.claims?.sub);
 
   const path = request.nextUrl.pathname;
-  if (!signedIn && PROTECTED_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))) {
+  if (
+    !signedIn &&
+    PROTECTED_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))
+  ) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.searchParams.set("next", path);

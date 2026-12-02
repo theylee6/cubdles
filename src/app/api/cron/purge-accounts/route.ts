@@ -34,9 +34,13 @@ export async function GET(request: NextRequest) {
     }
     let storageOk = true;
     for (const bucket of ["profile-photos", "verification-selfies"]) {
-      const { data: files } = await admin.storage.from(bucket).list(id, { limit: 1000 });
+      const { data: files } = await admin.storage
+        .from(bucket)
+        .list(id, { limit: 1000 });
       if (files?.length) {
-        const { error: rmError } = await admin.storage.from(bucket).remove(files.map((f) => `${id}/${f.name}`));
+        const { error: rmError } = await admin.storage
+          .from(bucket)
+          .remove(files.map((f) => `${id}/${f.name}`));
         if (rmError) storageOk = false;
       }
     }
@@ -50,18 +54,30 @@ export async function GET(request: NextRequest) {
 
   // Daily sweep of files nothing points at any more (failed deletes, abandoned selfies).
   let swept = 0;
-  const { data: orphans, error: orphanError } = await admin.rpc("orphaned_storage_files", { p_limit: 500 });
+  const { data: orphans, error: orphanError } = await admin.rpc(
+    "orphaned_storage_files",
+    { p_limit: 500 },
+  );
   if (orphanError) console.error("orphan listing failed", orphanError.code);
   for (const bucket of ["profile-photos", "verification-selfies"]) {
-    const paths = (orphans ?? []).filter((o) => o.bucket === bucket).map((o) => o.path);
+    const paths = (orphans ?? [])
+      .filter((o) => o.bucket === bucket)
+      .map((o) => o.path);
     if (!paths.length) continue;
-    const { error: sweepError } = await admin.storage.from(bucket).remove(paths);
-    if (sweepError) console.error("orphan sweep failed", bucket, sweepError.message);
+    const { error: sweepError } = await admin.storage
+      .from(bucket)
+      .remove(paths);
+    if (sweepError)
+      console.error("orphan sweep failed", bucket, sweepError.message);
     else swept += paths.length;
   }
 
   const failed = results.filter((r) => !r.ok).length;
-  console.info("purge-accounts", { purged: results.length - failed, failed, swept });
+  console.info("purge-accounts", {
+    purged: results.length - failed,
+    failed,
+    swept,
+  });
   return NextResponse.json(
     { purged: results.length - failed, failed, swept },
     { status: failed ? 207 : 200 },

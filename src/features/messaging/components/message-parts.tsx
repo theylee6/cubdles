@@ -85,7 +85,10 @@ export function VoicePlayer({ m, mine }: { m: ChatMessage; mine: boolean }) {
           <Play className="size-4 translate-x-px" aria-hidden />
         )}
       </button>
-      <div className="flex h-8 min-w-0 flex-1 items-center gap-[2px] overflow-hidden" aria-hidden>
+      <div
+        className="flex h-8 min-w-0 flex-1 items-center gap-[2px] overflow-hidden"
+        aria-hidden
+      >
         {bars.map((v, i) => (
           <span
             key={i}

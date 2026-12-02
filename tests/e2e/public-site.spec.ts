@@ -5,7 +5,7 @@ const PAGES: [string, RegExp][] = [
   ["/", /held than swiped/i],
   ["/how-it-works", /unhurried by design/i],
   ["/about", /affection deserves a place/i],
-  ["/pricing", /free to fall for someone/i],
+  ["/pricing", /everything on cubdles is free/i],
   ["/safety", /warm doesn't mean careless/i],
   ["/faq", /questions, answered/i],
   ["/contact", /love to hear from you/i],
@@ -71,9 +71,9 @@ test("protected member area redirects or explains when signed out", async ({ pag
 
 test("pricing never shows hardcoded prices when no plans are configured", async ({ page }) => {
   await page.goto("/pricing");
-  const notice = page.getByText("Membership prices aren't published yet");
-  const plans = page.getByRole("list", { name: /prices$/ });
-  await expect(notice.or(plans.first())).toBeVisible();
+  // Free launch: no plan list and no prices at all.
+  await expect(page.getByRole("list", { name: /prices$/ })).toHaveCount(0);
+  await expect(page.getByText(/₹\s?\d/)).toHaveCount(0);
 });
 
 test("profile set-up requires signing in", async ({ page }) => {

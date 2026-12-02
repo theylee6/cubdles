@@ -16,11 +16,31 @@ export const SHOW_ME = [
 ] as const satisfies readonly Option[];
 
 export const INTENTIONS = [
-  { value: "life_partner", label: "A life partner", description: "Looking for the one to build a life with." },
-  { value: "long_term", label: "Something long-term", description: "A real relationship that lasts." },
-  { value: "long_term_open", label: "Long-term, open to short", description: "Hoping for long-term, happy to see where it goes." },
-  { value: "short_term_open", label: "Short-term, open to long", description: "Keeping it light, open to more." },
-  { value: "figuring_out", label: "Still figuring it out", description: "Not sure yet, and that's okay." },
+  {
+    value: "life_partner",
+    label: "A life partner",
+    description: "Looking for the one to build a life with.",
+  },
+  {
+    value: "long_term",
+    label: "Something long-term",
+    description: "A real relationship that lasts.",
+  },
+  {
+    value: "long_term_open",
+    label: "Long-term, open to short",
+    description: "Hoping for long-term, happy to see where it goes.",
+  },
+  {
+    value: "short_term_open",
+    label: "Short-term, open to long",
+    description: "Keeping it light, open to more.",
+  },
+  {
+    value: "figuring_out",
+    label: "Still figuring it out",
+    description: "Not sure yet, and that's okay.",
+  },
 ] as const satisfies readonly Option[];
 export type Intention = (typeof INTENTIONS)[number]["value"];
 
@@ -33,9 +53,21 @@ export const CUDDLE_STYLES = [
 export type CuddleStyle = (typeof CUDDLE_STYLES)[number]["value"];
 
 export const PACES = [
-  { value: "slow", label: "Slow & steady", description: "I like to get to know someone first." },
-  { value: "steady", label: "Somewhere in between", description: "Comfortable once there's a spark." },
-  { value: "quick", label: "I warm up fast", description: "Affectionate early on." },
+  {
+    value: "slow",
+    label: "Slow & steady",
+    description: "I like to get to know someone first.",
+  },
+  {
+    value: "steady",
+    label: "Somewhere in between",
+    description: "Comfortable once there's a spark.",
+  },
+  {
+    value: "quick",
+    label: "I warm up fast",
+    description: "Affectionate early on.",
+  },
 ] as const satisfies readonly Option[];
 export type Pace = (typeof PACES)[number]["value"];
 
@@ -49,12 +81,64 @@ export const LOVE_LANGUAGES = [
 export type LoveLanguage = (typeof LOVE_LANGUAGES)[number]["value"];
 
 export const LIFESTYLE_FIELDS = {
-  drinking: { label: "Drinking", options: [["never", "Never"], ["sometimes", "Sometimes"], ["often", "Often"], ["prefer_not", "Prefer not to say"]] },
-  smoking: { label: "Smoking", options: [["never", "Never"], ["sometimes", "Sometimes"], ["often", "Often"], ["prefer_not", "Prefer not to say"]] },
-  exercise: { label: "Exercise", options: [["rarely", "Rarely"], ["sometimes", "Sometimes"], ["often", "Often"]] },
-  kids: { label: "Children", options: [["have", "Have children"], ["want", "Want children"], ["dont_want", "Don't want children"], ["open", "Open to it"], ["prefer_not", "Prefer not to say"]] },
-  pets: { label: "Pets", options: [["dog", "Dog person"], ["cat", "Cat person"], ["both", "Both"], ["other", "Other pets"], ["none", "No pets"], ["want", "Want one"]] },
-  diet: { label: "Diet", options: [["vegetarian", "Vegetarian"], ["vegan", "Vegan"], ["eggetarian", "Eggetarian"], ["non_vegetarian", "Eats meat"], ["jain", "Jain"], ["other", "Other"]] },
+  drinking: {
+    label: "Drinking",
+    options: [
+      ["never", "Never"],
+      ["sometimes", "Sometimes"],
+      ["often", "Often"],
+      ["prefer_not", "Prefer not to say"],
+    ],
+  },
+  smoking: {
+    label: "Smoking",
+    options: [
+      ["never", "Never"],
+      ["sometimes", "Sometimes"],
+      ["often", "Often"],
+      ["prefer_not", "Prefer not to say"],
+    ],
+  },
+  exercise: {
+    label: "Exercise",
+    options: [
+      ["rarely", "Rarely"],
+      ["sometimes", "Sometimes"],
+      ["often", "Often"],
+    ],
+  },
+  kids: {
+    label: "Children",
+    options: [
+      ["have", "Have children"],
+      ["want", "Want children"],
+      ["dont_want", "Don't want children"],
+      ["open", "Open to it"],
+      ["prefer_not", "Prefer not to say"],
+    ],
+  },
+  pets: {
+    label: "Pets",
+    options: [
+      ["dog", "Dog person"],
+      ["cat", "Cat person"],
+      ["both", "Both"],
+      ["other", "Other pets"],
+      ["none", "No pets"],
+      ["want", "Want one"],
+    ],
+  },
+  diet: {
+    label: "Diet",
+    options: [
+      ["vegetarian", "Vegetarian"],
+      ["vegan", "Vegan"],
+      ["eggetarian", "Eggetarian"],
+      ["non_vegetarian", "Eats meat"],
+      ["jain", "Jain"],
+      ["other", "Other"],
+    ],
+  },
 } as const;
 export type LifestyleKey = keyof typeof LIFESTYLE_FIELDS;
 
@@ -68,12 +152,17 @@ export function distanceOptionLabel(km: number, unit: DistanceUnit): string {
 }
 
 /** Great-circle distance in km. */
-export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+export function distanceKm(
+  a: { lat: number; lng: number },
+  b: { lat: number; lng: number },
+): number {
   const R = 6371;
   const toRad = (d: number) => (d * Math.PI) / 180;
   const dLat = toRad(b.lat - a.lat);
   const dLng = toRad(b.lng - a.lng);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
@@ -87,6 +176,9 @@ export function countryName(code: string | null | undefined): string | null {
   }
 }
 
-export function labelFor<T extends readonly Option[]>(options: T, value: string | null | undefined): string | null {
+export function labelFor<T extends readonly Option[]>(
+  options: T,
+  value: string | null | undefined,
+): string | null {
   return options.find((o) => o.value === value)?.label ?? null;
 }

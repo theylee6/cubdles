@@ -8,6 +8,7 @@ import {
   type ChatState,
   type ComfortState,
   type ConversationSummary,
+  type DateFeedback,
   type DatePlan,
   type Message,
   type Reaction,
@@ -191,10 +192,27 @@ export async function getDatePlan(
     .limit(1)
     .maybeSingle();
   if (!data) return null;
-  const live = data.status === "proposed" || data.status === "confirmed";
+  const live =
+    data.status === "proposed" ||
+    (data.status === "confirmed" &&
+      Date.parse(data.starts_at) > Date.now() - 3 * 86_400_000);
   const recent =
     Date.parse(data.responded_at ?? data.created_at) > Date.now() - 86_400_000;
   return live || recent ? (data as DatePlan) : null;
+}
+
+/** My own answer to "Did you meet?" for a plan (the other person's is never readable). */
+export async function getMyDateFeedback(
+  planId: string,
+  supabase?: Client,
+): Promise<DateFeedback | null> {
+  const sb = supabase ?? (await createClient());
+  const { data } = await sb
+    .from("date_feedback")
+    .select("outcome, rating, felt_safe")
+    .eq("plan_id", planId)
+    .maybeSingle();
+  return (data as DateFeedback | null) ?? null;
 }
 
 export async function getComfort(
@@ -218,6 +236,7 @@ export type Conversation = {
   reactions: Reaction[];
   state: ChatState | null;
   plan: DatePlan | null;
+  planFeedback: DateFeedback | null;
   comfort: ComfortState | null;
 };
 
@@ -252,6 +271,10 @@ export async function getConversation(
     ]);
   if (!other) return null;
   await supabase.rpc("mark_conversation_read", { p_match_id: matchId });
+  const planFeedback =
+    plan?.status === "confirmed"
+      ? await getMyDateFeedback(plan.id, supabase)
+      : null;
   return {
     matchId,
     matchedAt: match.created_at,
@@ -263,6 +286,7 @@ export async function getConversation(
     reactions,
     state,
     plan,
+    planFeedback,
     comfort,
   };
 }

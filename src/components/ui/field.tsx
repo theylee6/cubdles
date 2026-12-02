@@ -9,11 +9,21 @@ export function Input({ className, ...props }: ComponentProps<"input">) {
 }
 
 export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
-  return <textarea className={cn(control, "min-h-32 py-3 leading-relaxed", className)} {...props} />;
+  return (
+    <textarea
+      className={cn(control, "min-h-32 py-3 leading-relaxed", className)}
+      {...props}
+    />
+  );
 }
 
 export function Select({ className, ...props }: ComponentProps<"select">) {
-  return <select className={cn(control, "h-12 appearance-none pr-10", className)} {...props} />;
+  return (
+    <select
+      className={cn(control, "h-12 appearance-none pr-10", className)}
+      {...props}
+    />
+  );
 }
 
 type FieldProps = {
@@ -26,7 +36,14 @@ type FieldProps = {
 };
 
 /** Label + control + hint/error, with the error wired to aria-describedby by the caller via `${id}-error`. */
-export function Field({ label, htmlFor, hint, error, children, className }: FieldProps) {
+export function Field({
+  label,
+  htmlFor,
+  hint,
+  error,
+  children,
+  className,
+}: FieldProps) {
   return (
     <div className={cn("flex flex-col gap-2", className)}>
       <label htmlFor={htmlFor} className="text-sm font-medium text-cocoa">

@@ -525,6 +525,36 @@ export async function stopSharingDateAction(url: string): Promise<Plain> {
     : { ok: true };
 }
 
+const feedbackSchema = z.object({
+  planId: z.uuid(),
+  outcome: z.enum(["met", "no_show", "rescheduled", "cancelled"]),
+  rating: z.enum(["great", "good", "not_for_me"]).nullable(),
+  feltSafe: z.boolean().nullable(),
+});
+
+/** "Did you meet?" — private to you; helps keep Cubdles safe (no-shows, unsafe dates). */
+export async function dateFeedbackAction(
+  input: z.input<typeof feedbackSchema>,
+): Promise<Plain> {
+  const p = feedbackSchema.safeParse(input);
+  if (!p.success) return { ok: false, message: "Please choose an answer." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("submit_date_feedback", {
+    p_plan_id: p.data.planId,
+    p_outcome: p.data.outcome,
+    p_rating: p.data.rating as "great",
+    p_felt_safe: p.data.feltSafe as boolean,
+  });
+  if (error)
+    return {
+      ok: false,
+      message: error.message.includes("feedback_not_open")
+        ? "You can tell us once the date has happened."
+        : "That didn't save. Please try again.",
+    };
+  return { ok: true };
+}
+
 // ---------------------------------------------------------------------------
 // Comfort check
 // ---------------------------------------------------------------------------

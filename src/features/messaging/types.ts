@@ -79,6 +79,12 @@ export type DatePlan = {
   created_at: string;
 };
 
+export type DateFeedback = {
+  outcome: "met" | "no_show" | "rescheduled" | "cancelled";
+  rating: "great" | "good" | "not_for_me" | null;
+  felt_safe: boolean | null;
+};
+
 export type ComfortState = {
   mine: string[] | null;
   other_answered: boolean;

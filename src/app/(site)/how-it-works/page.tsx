@@ -5,7 +5,8 @@ import { Card, Container } from "@/components/ui/primitives";
 
 export const metadata: Metadata = {
   title: "How it works",
-  description: "From your first profile to your first conversation: how Cubdles helps affectionate people meet, at their own pace.",
+  description:
+    "From your first profile to your first conversation: how Cubdles helps affectionate people meet, at their own pace.",
 };
 
 const STEPS = [
@@ -60,14 +61,18 @@ export default function HowItWorksPage() {
           ))}
         </ol>
 
-        <section aria-labelledby="matching" className="grid gap-8 rounded-[var(--radius-sheet)] bg-linen p-8 ring-1 ring-oat/70 sm:p-12 lg:grid-cols-2">
+        <section
+          aria-labelledby="matching"
+          className="grid gap-8 rounded-[var(--radius-sheet)] bg-linen p-8 ring-1 ring-oat/70 sm:p-12 lg:grid-cols-2"
+        >
           <div className="flex flex-col gap-4">
             <h2 id="matching" className="text-3xl">
               How we suggest people
             </h2>
             <p className="leading-relaxed text-mocha">
-              There&rsquo;s no mysterious AI here. Your suggestions come from a simple, transparent score that we keep
-              improving with real feedback:
+              There&rsquo;s no mysterious AI here. Your suggestions come from a
+              simple, transparent score that we keep improving with real
+              feedback:
             </p>
           </div>
           <ul className="flex flex-col gap-3 text-cocoa">
@@ -78,8 +83,14 @@ export default function HowItWorksPage() {
               "Each other's age and distance preferences",
               "The things you've told us matter most to you",
             ].map((item) => (
-              <li key={item} className="flex gap-3 rounded-2xl bg-cream px-4 py-3 ring-1 ring-oat">
-                <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-clay" />
+              <li
+                key={item}
+                className="flex gap-3 rounded-2xl bg-cream px-4 py-3 ring-1 ring-oat"
+              >
+                <span
+                  aria-hidden
+                  className="mt-2 size-1.5 shrink-0 rounded-full bg-clay"
+                />
                 {item}
               </li>
             ))}

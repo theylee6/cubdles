@@ -11,6 +11,7 @@ export const LIMITS = {
   signInIp: { bucket: "signin_ip", max: 30, windowSeconds: 900 },
   signInEmail: { bucket: "signin_email", max: 10, windowSeconds: 900 },
   resetIp: { bucket: "reset_ip", max: 10, windowSeconds: 3600 },
+  accountChangeUser: { bucket: "account_change_user", max: 6, windowSeconds: 3600 },
   contactIp: { bucket: "contact_ip", max: 5, windowSeconds: 3600 },
   exportUser: { bucket: "export_user", max: 5, windowSeconds: 3600 },
   gifSearchUser: { bucket: "gif_search_user", max: 60, windowSeconds: 60 },

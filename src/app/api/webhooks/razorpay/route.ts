@@ -43,13 +43,11 @@ export async function POST(request: NextRequest) {
   const supabase = createServiceClient();
 
   // Idempotency: a duplicate delivery hits the primary key and is acknowledged without reprocessing.
-  const { error: dupError } = await supabase
-    .from("payment_events")
-    .insert({
-      provider_event_id: eventId.slice(0, 100),
-      event_type: (body.event ?? "unknown").slice(0, 80),
-      payload: body as never,
-    });
+  const { error: dupError } = await supabase.from("payment_events").insert({
+    provider_event_id: eventId.slice(0, 100),
+    event_type: (body.event ?? "unknown").slice(0, 80),
+    payload: body as never,
+  });
   if (dupError) {
     if (dupError.code === "23505")
       return NextResponse.json({ ok: true, duplicate: true });

@@ -9,7 +9,11 @@ import { cn } from "@/lib/utils";
  * Visual styling lives only in the class strings — swap them for Figma styles later.
  */
 
-export type Option<V extends string = string> = { value: V; label: string; description?: string };
+export type Option<V extends string = string> = {
+  value: V;
+  label: string;
+  description?: string;
+};
 
 const chip =
   "relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-[15px] ring-1 ring-oat bg-cream text-cocoa transition-colors hover:bg-linen has-[:checked]:bg-blush has-[:checked]:ring-blush has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-clay has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50";
@@ -26,10 +30,27 @@ type GroupProps = {
   srOnlyLegend?: boolean;
 };
 
-export function ChoiceFieldset({ legend, hint, error, children, className, srOnlyLegend }: GroupProps) {
+export function ChoiceFieldset({
+  legend,
+  hint,
+  error,
+  children,
+  className,
+  srOnlyLegend,
+}: GroupProps) {
   return (
-    <fieldset className={cn("flex flex-col gap-3", className)} aria-invalid={error ? true : undefined}>
-      <legend className={cn("mb-1 text-sm font-medium text-cocoa", srOnlyLegend && "sr-only")}>{legend}</legend>
+    <fieldset
+      className={cn("flex flex-col gap-3", className)}
+      aria-invalid={error ? true : undefined}
+    >
+      <legend
+        className={cn(
+          "mb-1 text-sm font-medium text-cocoa",
+          srOnlyLegend && "sr-only",
+        )}
+      >
+        {legend}
+      </legend>
       {hint ? <p className="-mt-2 text-sm text-mocha">{hint}</p> : null}
       {children}
       {error ? (
@@ -56,12 +77,29 @@ export function RadioChoices<V extends string>({
   required?: boolean;
 }) {
   return (
-    <div className={layout === "chips" ? "flex flex-wrap gap-2" : "grid gap-3 sm:grid-cols-2"}>
+    <div
+      className={
+        layout === "chips"
+          ? "flex flex-wrap gap-2"
+          : "grid gap-3 sm:grid-cols-2"
+      }
+    >
       {options.map((o) => (
         <label key={o.value} className={layout === "chips" ? chip : card}>
-          <input type="radio" name={name} value={o.value} defaultChecked={defaultValue === o.value} required={required} className="sr-only" />
-          <span className={layout === "cards" ? "font-medium" : undefined}>{o.label}</span>
-          {layout === "cards" && o.description ? <span className="text-sm text-mocha">{o.description}</span> : null}
+          <input
+            type="radio"
+            name={name}
+            value={o.value}
+            defaultChecked={defaultValue === o.value}
+            required={required}
+            className="sr-only"
+          />
+          <span className={layout === "cards" ? "font-medium" : undefined}>
+            {o.label}
+          </span>
+          {layout === "cards" && o.description ? (
+            <span className="text-sm text-mocha">{o.description}</span>
+          ) : null}
         </label>
       ))}
     </div>
@@ -80,7 +118,9 @@ export function CheckboxChips<V extends string>({
   defaultValues?: readonly V[];
   max?: number;
 }) {
-  const [selected, setSelected] = useState<Set<string>>(() => new Set(defaultValues));
+  const [selected, setSelected] = useState<Set<string>>(
+    () => new Set(defaultValues),
+  );
   const full = max !== undefined && selected.size >= max;
 
   return (
@@ -133,10 +173,17 @@ export function ScaleChoice({
       <div className="grid grid-cols-5 gap-2">
         {[1, 2, 3, 4, 5].map((n) => (
           <label key={n} className={cn(chip, "justify-center px-0")}>
-            <input type="radio" name={name} value={n} defaultChecked={defaultValue === n} className="sr-only" />
+            <input
+              type="radio"
+              name={name}
+              value={n}
+              defaultChecked={defaultValue === n}
+              className="sr-only"
+            />
             <span aria-hidden>{n}</span>
             <span className="sr-only">
-              {n} of 5{n === 1 ? ` — ${lowLabel}` : n === 5 ? ` — ${highLabel}` : ""}
+              {n} of 5
+              {n === 1 ? ` — ${lowLabel}` : n === 5 ? ` — ${highLabel}` : ""}
             </span>
           </label>
         ))}

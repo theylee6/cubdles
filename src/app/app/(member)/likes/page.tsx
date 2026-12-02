@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isMonetisationEnabled } from "@/lib/monetisation";
 import { Suspense } from "react";
 import { Heart, Lock } from "lucide-react";
 import { Card } from "@/components/ui/primitives";
@@ -62,15 +63,19 @@ async function Likes() {
                 {summary.count > 0
                   ? "Keep discovering — if you like them too, it's a match. "
                   : ""}
-                <Lock className="mr-1 inline size-3.5" aria-hidden />
-                Seeing who comes with{" "}
-                <Link
-                  href="/app/upgrade"
-                  className="text-clay underline underline-offset-4"
-                >
-                  Cubdles Plus
-                </Link>
-                .
+                {isMonetisationEnabled() ? (
+                  <>
+                    <Lock className="mr-1 inline size-3.5" aria-hidden />
+                    Seeing who comes with{" "}
+                    <Link
+                      href="/app/upgrade"
+                      className="text-clay underline underline-offset-4"
+                    >
+                      Cubdles Plus
+                    </Link>
+                    .
+                  </>
+                ) : null}
               </p>
             </div>
           </Card>

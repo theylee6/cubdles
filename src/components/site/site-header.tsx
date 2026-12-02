@@ -6,12 +6,18 @@ import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { Wordmark } from "@/components/brand";
 import { buttonClasses } from "@/components/ui/button";
+import { publicEnv } from "@/lib/env";
 import { cn } from "@/lib/utils";
 
 const NAV = [
   { href: "/how-it-works", label: "How it works" },
   { href: "/safety", label: "Safety" },
-  { href: "/pricing", label: "Membership" },
+  {
+    href: "/pricing",
+    label: publicEnv.NEXT_PUBLIC_MONETISATION_ENABLED
+      ? "Membership"
+      : "Free to use",
+  },
   { href: "/about", label: "About" },
 ];
 
@@ -23,7 +29,10 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-oat/60 bg-cream/85 backdrop-blur-md">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:rounded-full focus:bg-cocoa focus:px-4 focus:py-2 focus:text-cream">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:rounded-full focus:bg-cocoa focus:px-4 focus:py-2 focus:text-cream"
+      >
         Skip to content
       </a>
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
@@ -64,14 +73,26 @@ export function SiteHeader() {
           aria-label={open ? "Close menu" : "Open menu"}
           onClick={() => setOpenOn(open ? null : pathname)}
         >
-          {open ? <X className="size-5" strokeWidth={1.5} /> : <Menu className="size-5" strokeWidth={1.5} />}
+          {open ? (
+            <X className="size-5" strokeWidth={1.5} />
+          ) : (
+            <Menu className="size-5" strokeWidth={1.5} />
+          )}
         </button>
       </div>
 
-      <div id="mobile-nav" hidden={!open} className="border-t border-oat/60 bg-cream md:hidden">
+      <div
+        id="mobile-nav"
+        hidden={!open}
+        className="border-t border-oat/60 bg-cream md:hidden"
+      >
         <nav aria-label="Main mobile" className="flex flex-col gap-1 px-5 py-4">
           {NAV.map((item) => (
-            <Link key={item.href} href={item.href} className="rounded-2xl px-4 py-3 text-lg text-cocoa hover:bg-linen">
+            <Link
+              key={item.href}
+              href={item.href}
+              className="rounded-2xl px-4 py-3 text-lg text-cocoa hover:bg-linen"
+            >
               {item.label}
             </Link>
           ))}

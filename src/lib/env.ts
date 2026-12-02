@@ -67,6 +67,12 @@ export const publicEnv = {
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publishableKey(),
   NEXT_PUBLIC_SUPPORT_EMAIL: supportEmail(),
   NEXT_PUBLIC_AUTH_PROVIDERS: authProviders(),
+  /**
+   * Paid memberships. Off for the free launch: no prices, upgrade pages or checkout anywhere.
+   * Turning it on also needs a payment provider and paid entitlements (see docs/monetisation.md).
+   */
+  NEXT_PUBLIC_MONETISATION_ENABLED:
+    cleanValue(process.env.NEXT_PUBLIC_MONETISATION_ENABLED) === "true",
   /** Registered business name and address, shown on Contact and Refunds (required by payment providers). */
   NEXT_PUBLIC_BUSINESS_NAME: cleanValue(process.env.NEXT_PUBLIC_BUSINESS_NAME),
   NEXT_PUBLIC_BUSINESS_ADDRESS: cleanValue(

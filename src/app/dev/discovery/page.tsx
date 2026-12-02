@@ -28,20 +28,48 @@ const SAMPLE: ProfileCard[] = [
     distance_label: "Under 5 km away",
     last_active_at: null,
     last_active_label: "Active today",
-    affection: { cuddle_style: "little_spoon", pace: "slow", touch_comfort: 5, public_affection: 3, love_languages: ["touch", "time"] },
+    affection: {
+      cuddle_style: "little_spoon",
+      pace: "slow",
+      touch_comfort: 5,
+      public_affection: 3,
+      love_languages: ["touch", "time"],
+    },
     lifestyle: { diet: "vegetarian", drinking: "sometimes" },
     interests: ["Baking", "Movie nights", "Chai"],
     prompts: [
-      { question: "My ideal lazy Sunday looks like", answer: "Rain, chai, and a very long film." },
-      { question: "Big spoon or little spoon, and why", answer: "Little spoon. Warmest seat in the house." },
+      {
+        question: "My ideal lazy Sunday looks like",
+        answer: "Rain, chai, and a very long film.",
+      },
+      {
+        question: "Big spoon or little spoon, and why",
+        answer: "Little spoon. Warmest seat in the house.",
+      },
     ],
     photos: [
-      { id: "p1", path: "x", width: 400, height: 500, url: placeholder("#F2BFA4", "Sample photo 1") },
-      { id: "p2", path: "y", width: 400, height: 500, url: placeholder("#EBC9BD", "Sample photo 2") },
+      {
+        id: "p1",
+        path: "x",
+        width: 400,
+        height: 500,
+        url: placeholder("#F2BFA4", "Sample photo 1"),
+      },
+      {
+        id: "p2",
+        path: "y",
+        width: 400,
+        height: 500,
+        url: placeholder("#EBC9BD", "Sample photo 2"),
+      },
     ],
     compatibility: {
       score: 0.86,
-      reasons: [{ code: "spoons_fit" }, { code: "same_pace", value: "slow" }, { code: "shared_interests", count: 2 }],
+      reasons: [
+        { code: "spoons_fit" },
+        { code: "same_pace", value: "slow" },
+        { code: "shared_interests", count: 2 },
+      ],
       parts: {},
     },
     match_id: null,
@@ -60,12 +88,35 @@ const SAMPLE: ProfileCard[] = [
     distance: "5_10",
     distance_label: "5–10 km away",
     last_active_at: null,
-    affection: { cuddle_style: "big_spoon", pace: "steady", touch_comfort: 4, public_affection: 4, love_languages: ["acts"] },
+    affection: {
+      cuddle_style: "big_spoon",
+      pace: "steady",
+      touch_comfort: 4,
+      public_affection: 4,
+      love_languages: ["acts"],
+    },
     lifestyle: null,
     interests: ["Hiking", "Dogs"],
-    prompts: [{ question: "The way to my heart is", answer: "Remembering how I take my coffee." }],
-    photos: [{ id: "p3", path: "z", width: 400, height: 500, url: placeholder("#E3E8DE", "Sample photo") }],
-    compatibility: { score: 0.71, reasons: [{ code: "both_cuddly" }], parts: {} },
+    prompts: [
+      {
+        question: "The way to my heart is",
+        answer: "Remembering how I take my coffee.",
+      },
+    ],
+    photos: [
+      {
+        id: "p3",
+        path: "z",
+        width: 400,
+        height: 500,
+        url: placeholder("#E3E8DE", "Sample photo"),
+      },
+    ],
+    compatibility: {
+      score: 0.71,
+      reasons: [{ code: "both_cuddly" }],
+      parts: {},
+    },
     match_id: null,
   },
 ];
@@ -77,7 +128,9 @@ export default function DiscoveryPreview() {
       <MemberNavView pathname="/app/discover" />
       <main className="pb-24 md:pl-60">
         <Container className="flex max-w-3xl flex-col gap-16 py-8">
-          <p className="rounded-2xl bg-blush-soft px-4 py-3 text-sm">Development preview — sample data, illustrated placeholders.</p>
+          <p className="rounded-2xl bg-blush-soft px-4 py-3 text-sm">
+            Development preview — sample data, illustrated placeholders.
+          </p>
           <section id="deck" className="mx-auto w-full max-w-md">
             <h2 className="mb-4 text-2xl">Swipe deck</h2>
             <SwipeDeck initial={SAMPLE} initialOffset={null} />
@@ -88,7 +141,11 @@ export default function DiscoveryPreview() {
           </section>
           <section id="list">
             <h2 className="mb-4 text-2xl">Matches list</h2>
-            <PersonList cards={SAMPLE} emptyText="" meta={() => "Matched 18 Nov"} />
+            <PersonList
+              cards={SAMPLE}
+              emptyText=""
+              meta={() => "Matched 18 Nov"}
+            />
           </section>
         </Container>
       </main>

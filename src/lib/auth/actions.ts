@@ -6,10 +6,12 @@ import { isSupabaseConfigured, publicEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { LIMITS, allow, clientIp } from "@/lib/rate-limit";
 import { safeNextPath } from "@/lib/utils";
+import { z } from "zod";
 import {
   type FormState,
   fieldErrors,
   newPasswordSchema,
+  passwordSchema,
   resetRequestSchema,
   signInSchema,
   signUpSchema,
@@ -211,4 +213,111 @@ export async function signOutAction(): Promise<void> {
     await supabase.auth.signOut();
   }
   redirect("/");
+}
+
+// ---------------------------------------------------------------------------
+// Account security (signed in)
+// ---------------------------------------------------------------------------
+export type AccountChangeState = {
+  ok?: boolean;
+  error?: string;
+  message?: string;
+};
+
+const changePasswordSchema = z
+  .object({
+    current: z.string().min(1, "Enter your current password."),
+    password: passwordSchema,
+    confirm: z.string(),
+  })
+  .refine((v) => v.password === v.confirm, {
+    path: ["confirm"],
+    message: "Those passwords don't match.",
+  })
+  .refine((v) => v.password !== v.current, {
+    path: ["password"],
+    message: "Choose a password you haven't used here.",
+  });
+
+/** Change password: confirm the current one first, so an unlocked phone isn't enough to take over an account. */
+export async function changePasswordAction(
+  _: AccountChangeState,
+  form: FormData,
+): Promise<AccountChangeState> {
+  const parsed = changePasswordSchema.safeParse({
+    current: form.get("current"),
+    password: form.get("password"),
+    confirm: form.get("confirm"),
+  });
+  if (!parsed.success)
+    return { error: parsed.error.issues[0]?.message ?? "Check the form." };
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  const email = auth.user?.email;
+  if (!email) return { error: "Please log in again." };
+  if (!(await allow(LIMITS.accountChangeUser, auth.user!.id)))
+    return { error: "Too many attempts. Please wait a while and try again." };
+  const check = await supabase.auth.signInWithPassword({
+    email,
+    password: parsed.data.current,
+  });
+  if (check.error) return { error: "Your current password isn't right." };
+  const { error } = await supabase.auth.updateUser({
+    password: parsed.data.password,
+  });
+  if (error) {
+    console.error("password change failed", error.code);
+    return {
+      error:
+        error.code === "weak_password"
+          ? "Choose a stronger password."
+          : "We couldn't change your password. Please try again.",
+    };
+  }
+  return { ok: true, message: "Password changed." };
+}
+
+const changeEmailSchema = z.object({
+  email: z.email("Enter a valid email address.").max(254),
+});
+
+/** Change email: Supabase sends a confirmation link; nothing changes until it's clicked. */
+export async function changeEmailAction(
+  _: AccountChangeState,
+  form: FormData,
+): Promise<AccountChangeState> {
+  const parsed = changeEmailSchema.safeParse({
+    email: String(form.get("email") ?? "")
+      .trim()
+      .toLowerCase(),
+  });
+  if (!parsed.success)
+    return {
+      error: parsed.error.issues[0]?.message ?? "Enter a valid email address.",
+    };
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return { error: "Please log in again." };
+  if (auth.user.email?.toLowerCase() === parsed.data.email)
+    return { error: "That's already your email." };
+  if (!(await allow(LIMITS.accountChangeUser, auth.user.id)))
+    return { error: "Too many attempts. Please wait a while and try again." };
+  const origin = await siteOrigin();
+  const { error } = await supabase.auth.updateUser(
+    { email: parsed.data.email },
+    { emailRedirectTo: `${origin}/auth/confirm?next=/app/settings` },
+  );
+  if (error) {
+    console.error("email change failed", error.code);
+    return {
+      error:
+        error.code === "email_exists"
+          ? "That email is already used by another account."
+          : "We couldn't start the change. Please try again.",
+    };
+  }
+  return {
+    ok: true,
+    message: `Check ${parsed.data.email} (and your current inbox) for a link to confirm the change.`,
+  };
 }

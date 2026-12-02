@@ -94,7 +94,7 @@ export function lastActiveText(
 const SWIPE_ERRORS: Record<string, string> = {
   like_limit_reached: "You've used today's likes. They refresh at midnight.",
   super_like_limit_reached: "You've used this week's super like.",
-  premium_required: "That's part of Cubdles Plus.",
+  premium_required: "That isn't available right now.",
   target_unavailable: "This profile isn't available any more.",
   profile_not_active:
     "Your profile isn't active, so you can't like people right now.",

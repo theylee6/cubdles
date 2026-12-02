@@ -8,7 +8,9 @@ export function generateStaticParams() {
   return STEPS.map((s) => ({ step: s.slug }));
 }
 
-export default async function OnboardingStepPage({ params }: PageProps<"/onboarding/[step]">) {
+export default async function OnboardingStepPage({
+  params,
+}: PageProps<"/onboarding/[step]">) {
   const { step } = await params;
   if (!isStepSlug(step)) notFound();
   return (

@@ -84,6 +84,7 @@ async function Conversation({
         initialState={conversation.state}
         initialPlan={conversation.plan}
         initialComfort={conversation.comfort}
+        initialPlanFeedback={conversation.planFeedback}
         openers={conversation.messages.length ? [] : buildOpeners(other)}
         gifsEnabled={Boolean(serverEnv.GIPHY_API_KEY)}
         timeZone={timeZone}

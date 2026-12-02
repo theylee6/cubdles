@@ -8,12 +8,20 @@ import { Button } from "@/components/ui/button";
 function isStaleVersion(error: Error): boolean {
   return (
     error.name === "ChunkLoadError" ||
-    /loading (css )?chunk|failed to load chunk|failed to fetch dynamically imported module/i.test(error.message) ||
+    /loading (css )?chunk|failed to load chunk|failed to fetch dynamically imported module/i.test(
+      error.message,
+    ) ||
     (/server action/i.test(error.message) && /not found/i.test(error.message))
   );
 }
 
-export default function ErrorBoundary({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function ErrorBoundary({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
   const stale = isStaleVersion(error);
 
   useEffect(() => {
@@ -23,21 +31,30 @@ export default function ErrorBoundary({ error, reset }: { error: Error & { diges
 
   if (stale) {
     return (
-      <main id="main" className="flex min-h-[70dvh] flex-col items-center justify-center gap-6 px-6 text-center">
+      <main
+        id="main"
+        className="flex min-h-[70dvh] flex-col items-center justify-center gap-6 px-6 text-center"
+      >
         <MugIllustration className="w-32" />
         <h1 className="text-3xl">Fresh pot brewed</h1>
-        <p className="max-w-md text-mocha">Cubdles was just updated. Reload the page to carry on where you were.</p>
+        <p className="max-w-md text-mocha">
+          Cubdles was just updated. Reload the page to carry on where you were.
+        </p>
         <Button onClick={() => window.location.reload()}>Reload</Button>
       </main>
     );
   }
 
   return (
-    <main id="main" className="flex min-h-[70dvh] flex-col items-center justify-center gap-6 px-6 text-center">
+    <main
+      id="main"
+      className="flex min-h-[70dvh] flex-col items-center justify-center gap-6 px-6 text-center"
+    >
       <MugIllustration className="w-32" />
       <h1 className="text-3xl">Something spilled</h1>
       <p className="max-w-md text-mocha">
-        We hit an unexpected problem. Please try again{error.digest ? ` (reference ${error.digest})` : ""}.
+        We hit an unexpected problem. Please try again
+        {error.digest ? ` (reference ${error.digest})` : ""}.
       </p>
       <Button onClick={reset}>Try again</Button>
     </main>

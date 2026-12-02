@@ -3,16 +3,57 @@
  * profiles.onboarding_step stores how many steps are complete (0..STEPS.length).
  */
 export const STEPS = [
-  { slug: "birthday", title: "When's your birthday?", subtitle: "Cubdles is for adults 18 and over. Only your age is ever shown." },
-  { slug: "basics", title: "A little about you", subtitle: "How you'd like to be introduced." },
-  { slug: "looking-for", title: "Who would you like to meet?", subtitle: "You can change this any time." },
-  { slug: "location", title: "Where are you?", subtitle: "We only ever show a rough distance — never your exact location." },
-  { slug: "affection", title: "Your affection profile", subtitle: "A few gentle questions about how you like to be close." },
-  { slug: "interests", title: "Things you love", subtitle: "Pick at least 3. Lifestyle details are optional." },
-  { slug: "photos", title: "Add your photos", subtitle: "At least 2, up to 6. Each one is reviewed before others can see it." },
-  { slug: "prompts", title: "Let your personality show", subtitle: "Answer at least one prompt — up to three." },
-  { slug: "about", title: "In your own words", subtitle: "A short bio and, if you like, what you do." },
-  { slug: "review", title: "Looking lovely", subtitle: "Check everything over, then you're ready." },
+  {
+    slug: "birthday",
+    title: "When's your birthday?",
+    subtitle: "Cubdles is for adults 18 and over. Only your age is ever shown.",
+  },
+  {
+    slug: "basics",
+    title: "A little about you",
+    subtitle: "How you'd like to be introduced.",
+  },
+  {
+    slug: "looking-for",
+    title: "Who would you like to meet?",
+    subtitle: "You can change this any time.",
+  },
+  {
+    slug: "location",
+    title: "Where are you?",
+    subtitle: "We only ever show a rough distance — never your exact location.",
+  },
+  {
+    slug: "affection",
+    title: "Your affection profile",
+    subtitle: "A few gentle questions about how you like to be close.",
+  },
+  {
+    slug: "interests",
+    title: "Things you love",
+    subtitle: "Pick at least 3. Lifestyle details are optional.",
+  },
+  {
+    slug: "photos",
+    title: "Add your photos",
+    subtitle:
+      "At least 2, up to 6. Each one is reviewed before others can see it.",
+  },
+  {
+    slug: "prompts",
+    title: "Let your personality show",
+    subtitle: "Answer at least one prompt — up to three.",
+  },
+  {
+    slug: "about",
+    title: "In your own words",
+    subtitle: "A short bio and, if you like, what you do.",
+  },
+  {
+    slug: "review",
+    title: "Looking lovely",
+    subtitle: "Check everything over, then you're ready.",
+  },
 ] as const;
 
 export type StepSlug = (typeof STEPS)[number]["slug"];

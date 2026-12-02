@@ -11,8 +11,16 @@ export type StepMode = "onboarding" | "edit";
 
 const StepModeContext = createContext<StepMode>("onboarding");
 
-export function StepModeProvider({ mode, children }: { mode: StepMode; children: ReactNode }) {
-  return <StepModeContext.Provider value={mode}>{children}</StepModeContext.Provider>;
+export function StepModeProvider({
+  mode,
+  children,
+}: {
+  mode: StepMode;
+  children: ReactNode;
+}) {
+  return (
+    <StepModeContext.Provider value={mode}>{children}</StepModeContext.Provider>
+  );
 }
 
 export function useStepMode(): StepMode {

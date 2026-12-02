@@ -6,7 +6,8 @@ import {
   PageHero,
   Prose,
 } from "@/components/site/page-parts";
-import { Container } from "@/components/ui/primitives";
+import { Container, Notice } from "@/components/ui/primitives";
+import { isMonetisationEnabled } from "@/lib/monetisation";
 
 export const metadata: Metadata = {
   title: "Refunds and cancellation",
@@ -24,6 +25,13 @@ export default function RefundsPage() {
       />
       <Container className="flex flex-col gap-8">
         <LegalDraftNotice />
+        {isMonetisationEnabled() ? null : (
+          <Notice title="Cubdles is completely free right now">
+            There&rsquo;s nothing to buy, so nothing to refund. This policy
+            applies only if we introduce paid memberships in future, and
+            we&rsquo;ll tell you before we do.
+          </Notice>
+        )}
         <Prose>
           <h2>1. What you pay for</h2>
           <p>

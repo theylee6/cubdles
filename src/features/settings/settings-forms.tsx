@@ -119,14 +119,14 @@ export function EmailSettingsForm({
       <div className="divide-y divide-oat">
         <Toggle
           name="email_matches"
-          label="New matches"
-          hint="An email when someone likes you back."
+          label="Matches and likes"
+          hint="When someone likes you back, and at most one daily note when new people like you."
           defaultChecked={initial.email_matches}
         />
         <Toggle
           name="email_messages"
-          label="New messages"
-          hint="Only if you haven't read it after 10 minutes, at most once an hour per conversation. Never includes the message itself."
+          label="Messages and dates"
+          hint="Unread messages after 10 minutes (at most once an hour per conversation), and date plans. Never includes the message itself."
           defaultChecked={initial.email_messages}
         />
       </div>
