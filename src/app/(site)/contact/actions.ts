@@ -4,6 +4,7 @@ import { isSupabaseConfigured } from "@/lib/env";
 import { type FormState, contactSchema, fieldErrors } from "@/lib/auth/schemas";
 import { createAnonClient } from "@/lib/supabase/server";
 import { LIMITS, allow, clientIp } from "@/lib/rate-limit";
+import { alertStaff } from "@/lib/staff-alert";
 
 export async function sendContactMessage(
   _prev: FormState,
@@ -54,6 +55,15 @@ export async function sendContactMessage(
       values,
     };
   }
+  if (topic === "safety")
+    alertStaff({
+      subject: "New safety message",
+      lines: [
+        "Someone sent a safety message through the contact form.",
+        "Acknowledge within 24 hours.",
+      ],
+      path: "/admin/support",
+    });
   return {
     ok: true,
     message: "Thanks — we've received your message and will reply by email.",

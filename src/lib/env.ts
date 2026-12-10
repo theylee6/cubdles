@@ -75,6 +75,21 @@ export const publicEnv = {
     cleanValue(process.env.NEXT_PUBLIC_MONETISATION_ENABLED) === "true",
   /** Registered business name and address, shown on Contact and Refunds (required by payment providers). */
   NEXT_PUBLIC_BUSINESS_NAME: cleanValue(process.env.NEXT_PUBLIC_BUSINESS_NAME),
+  /**
+   * Cloudflare Turnstile site key. When set, sign-up, log-in, password reset and password change show a
+   * bot check and send its token to Supabase. Turn on CAPTCHA (Turnstile + secret) in Supabase Auth at the
+   * same time: with one side on and the other off, sign-in breaks or the check does nothing.
+   */
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: cleanValue(
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
+  ),
+  /** Grievance Officer (India IT Rules 2021, rule 3(2)). Shown on Contact, Terms and Privacy when set. */
+  NEXT_PUBLIC_GRIEVANCE_OFFICER_NAME: cleanValue(
+    process.env.NEXT_PUBLIC_GRIEVANCE_OFFICER_NAME,
+  ),
+  NEXT_PUBLIC_GRIEVANCE_OFFICER_EMAIL: cleanValue(
+    process.env.NEXT_PUBLIC_GRIEVANCE_OFFICER_EMAIL,
+  ),
   NEXT_PUBLIC_BUSINESS_ADDRESS: cleanValue(
     process.env.NEXT_PUBLIC_BUSINESS_ADDRESS,
   ),

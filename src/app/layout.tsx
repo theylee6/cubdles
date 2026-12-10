@@ -5,14 +5,14 @@ import "./globals.css";
 import { RegisterServiceWorker } from "@/features/push/register-sw";
 
 // Self-hosted variable fonts (no runtime request to Google).
+// Fraunces is instanced at SOFT 100 / WONK 0 (the only values the design uses, see globals.css) with
+// weights 300–700, and has no italic (never used): 60 KB instead of 271 KB. Re-instance from the full
+// font with scripts/slim-fraunces.py if the design starts using other weights, axes or italics.
 const fraunces = localFont({
-  src: [
-    { path: "../fonts/fraunces.woff2", style: "normal" },
-    { path: "../fonts/fraunces-italic.woff2", style: "italic" },
-  ],
+  src: "../fonts/fraunces.woff2",
   variable: "--font-fraunces",
   display: "swap",
-  weight: "100 900",
+  weight: "300 700",
 });
 
 const figtree = localFont({

@@ -11,6 +11,8 @@ create extension if not exists pg_net;
 create extension if not exists pg_cron;
 
 select vault.create_secret('<SECRET>', 'notify_dispatch_secret', 'Bearer token for /api/notifications/dispatch');
+-- <SITE_URL> must be the canonical host exactly (https://www.cubdles.com). A host that
+-- redirects (e.g. the bare domain) drops the Authorization header and every call gets 401.
 select vault.create_secret('<SITE_URL>', 'site_url', 'Base URL of the web app');
 
 select cron.schedule(

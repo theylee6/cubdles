@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { Captcha } from "@/components/captcha";
 import { Button } from "@/components/ui/button";
 import {
   changeEmailAction,
@@ -95,6 +96,7 @@ export function AccountSecurity({ email }: { email: string | null }) {
           placeholder="Confirm new password"
           className={field}
         />
+        <Captcha resetKey={pw} />
         <Button
           type="submit"
           variant="secondary"

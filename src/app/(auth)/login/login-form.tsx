@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Captcha } from "@/components/captcha";
 import { useSearchParams } from "next/navigation";
 import { useActionState } from "react";
 import { withRecovery } from "@/components/ui/action-recovery";
@@ -78,6 +79,7 @@ export function LoginForm() {
         >
           Forgot your password?
         </Link>
+        <Captcha resetKey={state} />
         <Button type="submit" size="lg" disabled={pending}>
           {pending ? "Logging in…" : "Log in"}
         </Button>

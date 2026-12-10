@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { Captcha } from "@/components/captcha";
 import { withRecovery } from "@/components/ui/action-recovery";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
@@ -37,6 +38,7 @@ export function ResetRequestForm() {
           aria-describedby={e.email ? "email-error" : undefined}
         />
       </Field>
+      <Captcha resetKey={state} />
       <Button type="submit" size="lg" disabled={pending}>
         {pending ? "Sending…" : "Send reset link"}
       </Button>

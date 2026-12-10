@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { alertStaff } from "@/lib/staff-alert";
 import { createClient } from "@/lib/supabase/server";
 import { REPORT_REASONS, reportErrorKey, reportErrorText } from "./copy";
 
@@ -73,6 +74,14 @@ export async function reportAction(
           : undefined,
     };
   }
+  if (reason === "underage" || reason === "offline_safety")
+    alertStaff({
+      subject: `Urgent report: ${reason === "underage" ? "possible under-18" : "offline safety"}`,
+      lines: [
+        "A member filed an urgent report. It is at the top of the reports queue.",
+      ],
+      path: "/admin/reports",
+    });
   if (block) revalidatePath("/app", "layout");
   return { ok: true, blocked: block };
 }

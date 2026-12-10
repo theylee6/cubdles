@@ -5,7 +5,9 @@ import { Wordmark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Card, Container } from "@/components/ui/primitives";
 import { signOutAction } from "@/lib/auth/actions";
+import { AppealForm } from "@/features/member/appeal-form";
 import { getMember } from "@/lib/auth/member";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Your account", robots: { index: false } };
 
@@ -37,6 +39,8 @@ async function Status() {
   if (m.status === "deleted") redirect("/app/restore");
 
   const ageGate = m.statusReason === "age_gate";
+  const supabase = await createClient();
+  const { data: openSince } = await supabase.rpc("my_open_appeal");
   return (
     <Card className="flex flex-col gap-4">
       <h1 className="text-3xl">
@@ -61,6 +65,7 @@ async function Status() {
         </Link>
         .
       </p>
+      <AppealForm openSince={openSince ?? null} />
       <form action={signOutAction}>
         <Button type="submit" variant="secondary">
           Log out

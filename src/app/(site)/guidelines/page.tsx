@@ -38,6 +38,10 @@ export default function GuidelinesPage() {
               go by.
             </li>
             <li>
+              Your first photo must clearly show your face, on your own. Photos
+              of food, pets, scenery or groups can come after it.
+            </li>
+            <li>
               One account per person. No impersonation, no shared or business
               accounts.
             </li>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { GrievanceOfficer } from "@/components/site/grievance-officer";
 import Link from "next/link";
 import {
   LegalDraftNotice,
@@ -128,6 +129,7 @@ export default function PrivacyPage() {
               UK, India, or your US state).
             </li>
           </ul>
+          <GrievanceOfficer />
           <p>
             Questions? <Link href="/contact">Contact us</Link> and choose
             &ldquo;Privacy&rdquo;.

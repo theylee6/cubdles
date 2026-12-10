@@ -62,6 +62,7 @@ async function Preview() {
               name: "Sample A",
               profileStatus: "active",
               uploadedAt: now,
+              position: 0,
               url: null,
             },
             {
@@ -70,6 +71,7 @@ async function Preview() {
               name: "Sample B",
               profileStatus: "onboarding",
               uploadedAt: now,
+              position: 1,
               url: null,
             },
           ]}

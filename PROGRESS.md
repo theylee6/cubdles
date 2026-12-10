@@ -98,6 +98,18 @@ Last updated: 2026-11-20 (all build milestones done; production live at https://
 - Notices appear at the top of every member page until dismissed.
 - **Granting staff access** is an owner action (SQL editor): `insert into public.staff_roles (user_id, role) select id, 'admin' from auth.users where email = '…';`
 
+## 10 Dec — fixes from the pre-launch audit
+
+- **Notifications every minute again:** vault `site_url` was the bare domain, which redirects to www and dropped the Authorization header (401). Set to `https://www.cubdles.com`; dispatch returns 200.
+- **Appeals:** restricted members can appeal from the account-status page; staff are emailed.
+- **Blocked people** list with Unblock in Settings.
+- **Report de-duplication** and urgent staff email for underage / offline-safety reports and safety contact messages (`src/lib/staff-alert.ts`, no personal details in the email).
+- **Main photo must show the face:** rule in the photo hint, guidelines, review queue (badge + first rejection reason).
+- **Bot protection ready:** Cloudflare Turnstile on join, login, password reset and password change. Off until switched on. Order matters: first set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in Vercel and redeploy (the token is sent but ignored), then enable CAPTCHA in Supabase Auth → Bot and Abuse Protection with the Turnstile secret. The reverse order would block every sign-in until the redeploy.
+- **Grievance Officer** block on /contact, /terms, /privacy (env-driven).
+- **CSP tightened:** Razorpay hosts only when monetisation is on; Cloudflare only when Turnstile is on; otherwise `frame-src 'none'` and `payment=()`.
+- **Mobile speed:** Fraunces slimmed to one 59 KB file (fixed SOFT/WONK axes, weights 300–700, unused italic removed; `scripts/slim-fraunces.py`). Local Lighthouse mobile: home 73→95, LCP 3.9→2.7 s, page weight 505→294 KB. Screenshots compared before/after: no visible change.
+
 ## Pending (next up)
 
 Build work is complete; what's left needs the owner (see checklist below). Next build candidates once those are done:
@@ -129,14 +141,13 @@ Build work is complete; what's left needs the owner (see checklist below). Next 
 
 ## Known issues / limitations
 
-- **Legal pages are drafts** and need a lawyer's review (D8). Grievance Officer details not published.
+- **Legal pages are drafts** and need a lawyer's review (D8). Grievance Officer block is built; it appears once `NEXT_PUBLIC_GRIEVANCE_OFFICER_NAME` (and optionally `_EMAIL`) is set in Vercel.
 - Database tests use a minimal Supabase stub (`tests/db/_supabase_stub.sql`); also run them against a real Supabase project (`supabase test db`) once one exists.
 - Signed-in journeys (onboarding, chat) are verified manually on production and by SQL/unit tests; add Playwright journeys against a staging Supabase project.
 - Names ending in a dotted word (e.g. "St.John") are rejected by the anti-link rule; rare, but worth revisiting.
 - Photos use plain `<img>` with signed URLs; switch to an image CDN / `next/image` loader in M8.
 - Discovery scores every eligible candidate per request. Fine for launch-city scale; at larger scale, precompute scores (materialised candidate table refreshed by a job).
 - Swipe deck re-queries from offset 0 when it runs low (offsets shift as people are liked/passed); browse uses offsets and may show a person twice after acting on them.
-- Emails currently fail in production (invalid Resend key, owner item 2); in-app notices and push still work.
 - No automated photo scanning yet: every photo is reviewed by a person. Add an image-moderation provider before volume grows.
 - UK: highly effective age assurance for UK members is needed before UK launch (decision G2). Photo verification is not age assurance.
 - Adding a photo removes the Verified badge (member re-verifies). Deleting or reordering photos keeps it.

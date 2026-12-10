@@ -53,6 +53,7 @@ export type PendingPhoto = {
   name: string;
   profileStatus: string;
   uploadedAt: string;
+  position: number;
   url: string | null;
 };
 
@@ -70,6 +71,7 @@ export async function getPendingPhotos(): Promise<PendingPhoto[]> {
     name: r.display_name ?? "(no name yet)",
     profileStatus: r.profile_status,
     uploadedAt: r.uploaded_at,
+    position: r.photo_position,
     url: urls.get(r.storage_path) ?? null,
   }));
 }

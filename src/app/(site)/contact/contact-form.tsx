@@ -56,7 +56,7 @@ export function ContactForm() {
         <Select id="topic" name="topic" defaultValue={v.topic ?? "general"}>
           <option value="general">General question</option>
           <option value="safety">Safety concern</option>
-          <option value="billing">Membership or billing</option>
+          <option value="billing">Account or payments</option>
           <option value="privacy">Privacy or my data</option>
           <option value="press">Press</option>
         </Select>

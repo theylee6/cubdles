@@ -124,3 +124,19 @@ export async function restoreAccount(): Promise<FormState> {
     };
   redirect("/app");
 }
+
+/** Undo a block you made. The database only lets you remove your own blocks. */
+export async function unblockAction(profileId: string): Promise<FormState> {
+  if (!z.uuid().safeParse(profileId).success)
+    return { ok: false, message: "That didn't work." };
+  const { user, supabase } = await ctx();
+  const { error } = await supabase
+    .from("blocks")
+    .delete()
+    .eq("blocker_id", user.id)
+    .eq("blocked_id", profileId);
+  if (error) return { ok: false, message: "We couldn't unblock just now." };
+  revalidatePath("/app/settings");
+  revalidatePath("/app", "layout");
+  return { ok: true, message: "Unblocked." };
+}

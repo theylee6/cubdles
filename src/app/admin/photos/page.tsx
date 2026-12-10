@@ -21,7 +21,7 @@ async function Photos() {
     <>
       <PageHeader
         title="Photos to review"
-        subtitle="Oldest first. Approve clear photos of the member themselves; reject anything else with a reason the member will see."
+        subtitle="Oldest first. Approve only clear, recent photos of the member themselves. The main photo must show their face clearly, on their own: no food, pets, scenery, group shots, heavy filters or sunglasses. Reject anything else with a reason the member will see."
       />
       <PhotoQueue photos={photos} />
     </>

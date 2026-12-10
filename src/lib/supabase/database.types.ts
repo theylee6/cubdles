@@ -1866,6 +1866,14 @@ export type Database = {
         Args: { p_match_id: string };
         Returns: undefined;
       };
+      my_blocks: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          blocked_at: string;
+          display_name: string;
+          profile_id: string;
+        }[];
+      };
       my_conversations: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1883,6 +1891,7 @@ export type Database = {
       };
       my_features: { Args: Record<PropertyKey, never>; Returns: Json };
       my_membership: { Args: Record<PropertyKey, never>; Returns: Json };
+      my_open_appeal: { Args: Record<PropertyKey, never>; Returns: string };
       my_safety_advisory: { Args: Record<PropertyKey, never>; Returns: Json };
       my_staff_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
       next_photo_position: {
@@ -2111,6 +2120,7 @@ export type Database = {
         Returns: {
           display_name: string;
           photo_id: string;
+          photo_position: number;
           profile_id: string;
           profile_status: Database["public"]["Enums"]["profile_status"];
           storage_path: string;
@@ -2198,6 +2208,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      submit_appeal: { Args: { p_message: string }; Returns: string };
       submit_birth_date: { Args: { p_birth_date: string }; Returns: boolean };
       submit_date_feedback: {
         Args: {

@@ -7,6 +7,7 @@ import { moderatePhotoAction } from "../actions";
 import type { PendingPhoto } from "../data";
 
 export const REJECTION_REASONS = [
+  "Main photo must clearly show your face",
   "Not a clear photo of you",
   "Nudity or sexual content",
   "Shows a child or someone who may be under 18",
@@ -76,6 +77,11 @@ export function PhotoQueue({ photos }: { photos: PendingPhoto[] }) {
               <p className="text-sm">
                 <span className="font-medium">{p.name}</span>{" "}
                 <span className="text-mocha">· {p.profileStatus}</span>
+                {p.position === 0 ? (
+                  <span className="ml-2 rounded-full bg-linen px-2 py-0.5 text-xs font-medium">
+                    Main photo: face must be clearly visible
+                  </span>
+                ) : null}
               </p>
               {done[p.id] ? (
                 <p

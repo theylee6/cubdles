@@ -17,6 +17,15 @@ import {
   signUpSchema,
 } from "./schemas";
 
+/** Turnstile token from the form, if the bot check is switched on (see components/captcha.tsx). */
+function captchaToken(form: FormData): string | undefined {
+  const t = form.get("captchaToken");
+  return typeof t === "string" && t ? t : undefined;
+}
+const CAPTCHA_FAILED = "Please complete the security check, then try again.";
+const isCaptchaError = (e: { message?: string } | null) =>
+  !!e?.message && /captcha/i.test(e.message);
+
 const TOO_MANY: FormState = {
   ok: false,
   message: "Too many attempts. Please wait a few minutes and try again.",
@@ -56,7 +65,10 @@ export async function signUpAction(
   const { error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
-    options: { emailRedirectTo: `${origin}/auth/confirm?next=/app` },
+    options: {
+      emailRedirectTo: `${origin}/auth/confirm?next=/app`,
+      captchaToken: captchaToken(formData),
+    },
   });
 
   if (error) {
@@ -74,6 +86,12 @@ export async function signUpAction(
         message: "Too many attempts. Please wait a minute and try again.",
       };
     }
+    if (isCaptchaError(error))
+      return {
+        ok: false,
+        message: CAPTCHA_FAILED,
+        values: { email: parsed.data.email },
+      };
     console.error("signUp failed", error.code, error.status);
     return {
       ok: false,
@@ -109,7 +127,16 @@ export async function signInAction(
     return { ...TOO_MANY, values: { email: parsed.data.email } };
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  const { error } = await supabase.auth.signInWithPassword({
+    ...parsed.data,
+    options: { captchaToken: captchaToken(formData) },
+  });
+  if (isCaptchaError(error))
+    return {
+      ok: false,
+      message: CAPTCHA_FAILED,
+      values: { email: parsed.data.email },
+    };
   if (error) {
     if (error.code === "email_not_confirmed") {
       return {
@@ -167,9 +194,14 @@ export async function requestPasswordResetAction(
 
   const supabase = await createClient();
   const origin = await siteOrigin();
-  await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: `${origin}/auth/confirm?next=/reset-password/new`,
-  });
+  const { error: resetError } = await supabase.auth.resetPasswordForEmail(
+    parsed.data.email,
+    {
+      redirectTo: `${origin}/auth/confirm?next=/reset-password/new`,
+      captchaToken: captchaToken(formData),
+    },
+  );
+  if (isCaptchaError(resetError)) return { ok: false, message: CAPTCHA_FAILED };
   // Same answer whether or not the account exists.
   return {
     ok: true,
@@ -260,7 +292,9 @@ export async function changePasswordAction(
   const check = await supabase.auth.signInWithPassword({
     email,
     password: parsed.data.current,
+    options: { captchaToken: captchaToken(form) },
   });
+  if (isCaptchaError(check.error)) return { error: CAPTCHA_FAILED };
   if (check.error) return { error: "Your current password isn't right." };
   const { error } = await supabase.auth.updateUser({
     password: parsed.data.password,

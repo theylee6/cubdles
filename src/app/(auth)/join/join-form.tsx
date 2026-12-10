@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Captcha } from "@/components/captcha";
 import { useActionState, useState } from "react";
 import { withRecovery } from "@/components/ui/action-recovery";
 import { Eye, EyeOff } from "lucide-react";
@@ -134,6 +135,7 @@ export function JoinForm() {
         ) : null}
       </fieldset>
 
+      <Captcha resetKey={state} />
       <Button type="submit" size="lg" disabled={pending}>
         {pending ? "Creating your account…" : "Create account"}
       </Button>

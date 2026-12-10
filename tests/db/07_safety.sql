@@ -44,12 +44,12 @@ select public.create_report('70000000-0000-0000-0000-000000000002', 'offline_saf
 select tests.ok((select priority = 'urgent' from public.reports where reporter_id = auth.uid()), 'offline safety reports are urgent');
 select tests.ok(exists (select 1 from public.blocks where blocker_id = auth.uid() and blocked_id = '70000000-0000-0000-0000-000000000002'), 'report and block also blocks');
 select tests.ok(public.create_report('70000000-0000-0000-0000-000000000002', 'harassment') is not null, 'you can still report someone after blocking them');
-select tests.ok((select count(*) = 2 from public.reports), 'Tara sees only her own two reports');
+select tests.ok((select count(*) = 1 and bool_and(details like '%Also reported for: harassment%') from public.reports), 'Tara sees only her own report, with the repeat folded in');
 
 -- ---------- moderation ----------
 select tests.as_user('70000000-0000-0000-0000-000000000005');
 select tests.ok(public.my_staff_roles() = '{moderator}', 'moderators see their role');
-select tests.ok((public.staff_queue_counts() ->> 'open_reports')::int = 3 and (public.staff_queue_counts() ->> 'urgent_reports')::int = 1, 'queue counts');
+select tests.ok((public.staff_queue_counts() ->> 'open_reports')::int = 2 and (public.staff_queue_counts() ->> 'urgent_reports')::int = 1, 'queue counts (repeat reports folded together)');
 select tests.ok((select reason = 'offline_safety' from public.staff_list_reports() limit 1), 'urgent reports are listed first');
 select tests.ok(exists (select 1 from public.staff_pending_photos() where photo_id = '7f000000-0000-0000-0000-000000000001'), 'pending photos are queued');
 select tests.throws($$select public.staff_moderate_photo('7f000000-0000-0000-0000-000000000001', false)$$, 'rejecting a photo needs a reason');

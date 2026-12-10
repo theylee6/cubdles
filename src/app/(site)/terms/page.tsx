@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GrievanceOfficer } from "@/components/site/grievance-officer";
 import {
   LegalDraftNotice,
   PageHero,
@@ -84,10 +85,13 @@ export default function TermsPage() {
 
           <h2>8. Complaints and grievances</h2>
           <p>
-            Contact us through our <Link href="/contact">contact page</Link>. A
-            Grievance Officer&rsquo;s name and contact details will be published
-            here before launch.
+            Contact us through our <Link href="/contact">contact page</Link>, or
+            write to our Grievance Officer below. We acknowledge complaints
+            within 24 hours and resolve them within 15 days. If your account was
+            suspended or closed, you can also appeal from the notice you see
+            when you log in.
           </p>
+          <GrievanceOfficer />
 
           <h2>9. Changes</h2>
           <p>

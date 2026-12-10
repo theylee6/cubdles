@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { isMonetisationEnabled } from "@/lib/monetisation";
 import { AccountSecurity } from "@/features/settings/account-security";
+import { BlockedList } from "@/features/settings/blocked-list";
 import { Suspense } from "react";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/primitives";
@@ -53,11 +54,13 @@ async function Settings() {
     .select("email_matches, email_messages, push_matches, push_messages")
     .eq("profile_id", me.id)
     .maybeSingle();
-  const [advisory, staffRoles, membership] = await Promise.all([
-    getSafetyAdvisory(),
-    getStaffRoles(),
-    getMembership(),
-  ]);
+  const [advisory, staffRoles, membership, { data: blocks }] =
+    await Promise.all([
+      getSafetyAdvisory(),
+      getStaffRoles(),
+      getMembership(),
+      supabase.rpc("my_blocks"),
+    ]);
   const periodEnd = membership.subscription?.currentPeriodEnd
     ? new Intl.DateTimeFormat("en-GB", {
         day: "numeric",
@@ -169,6 +172,17 @@ async function Settings() {
       <Card>
         <h2 className="mb-1 text-xl">Privacy</h2>
         {privacy ? <PrivacyForm initial={privacy} /> : null}
+      </Card>
+
+      <Card className="flex flex-col gap-3">
+        <h2 className="text-xl">Blocked people</h2>
+        <BlockedList
+          people={(blocks ?? []).map((b) => ({
+            id: b.profile_id,
+            name: b.display_name,
+            blockedAt: b.blocked_at,
+          }))}
+        />
       </Card>
 
       <Card className="flex flex-col gap-3">

@@ -171,6 +171,15 @@ Functions: `discover`, `profile_cards`, `swipe`, `undo_last_pass`, `unmatch`, `l
 | Triggers on likes, date_plans, photos | Queue likes digests (once per 20 h), date notices, profile-live / photo-rejected notices |
 | `claim_notifications` | New skip reasons (muted, nothing_new, plan_changed, photo_changed) |
 
+## Migration 22 — trust fixes (10 Dec)
+
+| Object | Purpose |
+| --- | --- |
+| `submit_appeal`, `my_open_appeal` | Suspended or banned members can appeal from /app/account-status (10–2000 characters, one open appeal at a time). Appeals land in the support inbox as topic `appeal`, sorted after safety |
+| `my_blocks` | Blocked people list in Settings; unblocking deletes the member's own `blocks` row (an ended match stays ended) |
+| `create_report` de-duplication | A repeat report by the same person on the same target within 7 days joins the open report ("Also reported for: …"), upgrades to urgent for underage/offline_safety, and does not count toward the 10/day limit |
+| `staff_pending_photos.photo_position` | Reviewers see which photo is the main one (position 0 must clearly show the member's face) |
+
 ## Coming in later migrations
 
 Messaging, notifications, billing (`subscriptions`, `payments`, `payment_events`, `refunds`), trust (`reports`, `verifications`, `moderation_actions`, `appeals`, `risk_signals`), analytics — as in the Phase 1 plan.

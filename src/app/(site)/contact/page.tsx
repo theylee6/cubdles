@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { EnvelopeIllustration } from "@/components/illustrations";
 import { BusinessDetails } from "@/components/site/business-details";
+import { GrievanceOfficer } from "@/components/site/grievance-officer";
 import { PageHero } from "@/components/site/page-parts";
 import { Card, Container } from "@/components/ui/primitives";
 import { ContactForm } from "./contact-form";
@@ -32,6 +33,7 @@ export default function ContactPage() {
             need.
           </p>
           <BusinessDetails />
+          <GrievanceOfficer className="mt-4" />
         </div>
       </Container>
     </>
