@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { LIMITS, allow, clientIp } from "@/lib/rate-limit";
 import { safeNextPath } from "@/lib/utils";
 import { z } from "zod";
+import { isWeakPassword, weakPasswordMessage } from "@/lib/auth/password-errors";
 import {
   type FormState,
   fieldErrors,
@@ -73,10 +74,10 @@ export async function signUpAction(
 
   if (error) {
     // Don't reveal whether an email is already registered.
-    if (error.code === "weak_password") {
+    if (isWeakPassword(error)) {
       return {
         ok: false,
-        errors: { password: error.message },
+        errors: { password: weakPasswordMessage(error) },
         values: { email: parsed.data.email },
       };
     }
@@ -234,7 +235,9 @@ export async function updatePasswordAction(
       message:
         error.code === "same_password"
           ? "Please choose a new password."
-          : "We couldn't update your password. Please try again.",
+          : isWeakPassword(error)
+            ? weakPasswordMessage(error)
+            : "We couldn't update your password. Please try again.",
     };
   redirect("/app");
 }
@@ -303,8 +306,8 @@ export async function changePasswordAction(
     console.error("password change failed", error.code);
     return {
       error:
-        error.code === "weak_password"
-          ? "Choose a stronger password."
+        isWeakPassword(error)
+          ? weakPasswordMessage(error)
           : "We couldn't change your password. Please try again.",
     };
   }
