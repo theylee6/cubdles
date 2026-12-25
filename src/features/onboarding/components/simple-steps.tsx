@@ -38,6 +38,7 @@ import {
   type LoveLanguage,
   type Pace,
 } from "../options";
+import { BirthDateInput } from "@/components/ui/birth-date-input";
 import { FormMessage } from "./step-shell";
 import { useStepMode } from "./step-mode";
 
@@ -115,14 +116,12 @@ export function BirthdayStep({
           error={e.birthDate}
           hint="You can't change this later, so please check it."
         >
-          <Input
+          <BirthDateInput
             id="birthDate"
             name="birthDate"
-            type="date"
-            required
-            autoComplete="bday"
-            max={today}
-            {...errorProps(e, "birthDate")}
+            today={today}
+            invalid={Boolean(e.birthDate)}
+            describedBy={e.birthDate ? "birthDate-error" : "birthDate-hint"}
           />
         </Field>
       )}

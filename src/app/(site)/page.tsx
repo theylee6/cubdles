@@ -9,11 +9,9 @@ import {
   MugIllustration,
   PillowsIllustration,
   ShieldIllustration,
-  SofaScene,
 } from "@/components/illustrations";
 import { ButtonLink } from "@/components/ui/button";
 import {
-  AffectionBadge,
   Card,
   Chip,
   Container,
@@ -28,7 +26,7 @@ export default function HomePage() {
       <section className="relative overflow-hidden">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(ellipse_at_70%_20%,#F6E4DC_0%,transparent_60%)]"
+          className="pointer-events-none absolute -right-48 -top-56 size-[30rem] rounded-full bg-amber/20 blur-[110px] sm:-right-32 sm:-top-40 sm:size-[34rem] sm:bg-amber/35"
         />
         <Container className="relative grid items-center gap-12 pb-20 pt-12 sm:pt-20 lg:grid-cols-[1.05fr_1fr]">
           <div className="flex flex-col gap-7">
@@ -50,35 +48,52 @@ export default function HomePage() {
                 How it works
               </ButtonLink>
             </div>
-            <p className="text-sm text-mocha">
-              Free to join. Adults 18+ only. Messaging opens only after you both
-              say yes.
-            </p>
+            <ul className="flex flex-col gap-2.5 text-sm font-medium text-cocoa" aria-label="Our promise">
+              {[
+                "Free to join. Adults 18+ only.",
+                "Every photo is checked by a person.",
+                "Messages open only after you both say yes.",
+              ].map((t) => (
+                <li key={t} className="flex items-center gap-2.5">
+                  <ShieldCheck className="size-5 shrink-0 text-plum" strokeWidth={1.75} aria-hidden />
+                  {t}
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <div className="relative mx-auto w-full max-w-lg">
-            <SofaScene
-              className="w-full"
-              label="Two people sharing a blanket on a sofa"
-            />
-            <figure
-              aria-label="Example of a Cubdles profile card"
-              className="absolute -bottom-10 -left-2 w-64 rounded-[var(--radius-card)] bg-cream p-4 shadow-[var(--shadow-float)] ring-1 ring-oat sm:left-6"
-            >
-              <figcaption className="mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-mocha">
-                Example profile
-              </figcaption>
-              <p className="font-display text-xl text-cocoa">Meera, 29</p>
-              <p className="mt-1 text-sm text-mocha">
-                &ldquo;My ideal lazy Sunday: chai, a long book, someone&rsquo;s
-                shoulder.&rdquo;
-              </p>
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                <AffectionBadge>Little spoon</AffectionBadge>
-                <AffectionBadge>Slow & steady</AffectionBadge>
+          <figure
+            aria-label="Example of a Cubdles profile"
+            className="relative mx-auto w-full max-w-md rounded-[var(--radius-sheet)] bg-white p-5 shadow-[var(--shadow-float)] ring-1 ring-oat sm:p-6"
+          >
+            <figcaption className="mb-4 text-[11px] font-medium uppercase tracking-[0.14em] text-mocha">
+              Example profile
+            </figcaption>
+            <div className="flex items-center gap-3">
+              <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-amber-soft font-display text-xl font-semibold text-clay-deep ring-2 ring-amber">
+                M
+              </span>
+              <div>
+                <p className="font-display text-xl font-semibold text-cocoa">Meera, 29</p>
+                <p className="text-sm text-mocha">Bengaluru · Photo verified · Long-term</p>
               </div>
-            </figure>
-          </div>
+            </div>
+            <p className="mt-4 font-display text-lg leading-snug text-cocoa">
+              &ldquo;My ideal lazy Sunday: chai, a long book, someone&rsquo;s shoulder.&rdquo;
+            </p>
+            <dl className="mt-4 divide-y divide-oat rounded-[var(--radius-card)] bg-linen px-4 py-1 text-sm">
+              {[
+                ["Cuddle style", "Little spoon"],
+                ["Pace", "Slow & steady"],
+                ["Cuddles", "Can’t get enough"],
+              ].map(([k, v]) => (
+                <div key={k} className="flex items-center justify-between gap-4 py-2">
+                  <dt className="font-display">{k}</dt>
+                  <dd className="font-medium">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </figure>
         </Container>
       </section>
 

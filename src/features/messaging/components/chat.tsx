@@ -17,6 +17,7 @@ import {
   BadgeCheck,
   BellOff,
   CalendarHeart,
+  ChevronDown,
   Copy,
   EyeOff,
   Flag,
@@ -29,6 +30,7 @@ import {
   User,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConsentChip } from "@/components/ui/consent-chip";
 import { Menu, Sheet } from "@/components/ui/sheet";
 import { ReportButton } from "@/features/safety/components/report-dialog";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -69,6 +71,7 @@ import {
 } from "../types";
 import { usePresence, type ChatSignal } from "../use-presence";
 import { ComfortCheckSheet } from "./comfort-check";
+import { comfortLabel } from "../comfort";
 import { Composer } from "./composer";
 import { DatePlanBanner, PlanDateSheet } from "./date-plan";
 import {
@@ -146,6 +149,7 @@ export function Chat({
   const [chatState, setChatState] = useState<ChatState | null>(initialState);
   const [plan, setPlan] = useState<DatePlan | null>(initialPlan);
   const [comfort, setComfort] = useState<ComfortState | null>(initialComfort);
+  const [planOpen, setPlanOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [closed, setClosed] = useState(false);
   const [loadingEarlier, setLoadingEarlier] = useState(false);
@@ -707,7 +711,7 @@ export function Chat({
                 />
               ) : null}
             </span>
-            <span className="block text-xs text-mocha">
+            <span className="block truncate text-xs text-mocha">
               {otherTyping ? (
                 <span className="text-clay">typing…</span>
               ) : otherOnline ? (
@@ -721,7 +725,7 @@ export function Chat({
         <button
           type="button"
           onClick={() => setSheet("plan")}
-          className="grid size-10 place-items-center rounded-full text-mocha hover:bg-linen"
+          className="hidden size-10 place-items-center rounded-full text-mocha hover:bg-linen sm:grid"
           aria-label={`Plan a date with ${other.name}`}
           title="Plan a date"
         >
@@ -730,11 +734,11 @@ export function Chat({
         <button
           type="button"
           onClick={() => setSheet("safety")}
-          className="grid size-10 place-items-center rounded-full text-mocha hover:bg-linen"
-          aria-label="Safety: report, block or unmatch"
-          title="Safety"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-plum-soft px-3 text-sm font-semibold text-plum hover:bg-plum-soft/70"
+          aria-label="Safety: report, block, unmatch or share your date"
         >
-          <ShieldCheck className="size-5" aria-hidden />
+          <ShieldCheck className="size-4" aria-hidden />
+          <span aria-hidden>Safety</span>
         </button>
         <Menu
           label="More options"
@@ -744,6 +748,11 @@ export function Chat({
               label: "View profile",
               icon: <User className="size-4" aria-hidden />,
               onSelect: () => router.push(`/app/profile/${other.id}`),
+            },
+            {
+              label: "Plan a date",
+              icon: <CalendarHeart className="size-4" aria-hidden />,
+              onSelect: () => setSheet("plan"),
             },
             {
               label: "Comfort check",
@@ -778,40 +787,110 @@ export function Chat({
         />
       </header>
 
-      {plan || (comfort?.other_answered && !comfort.mine) ? (
-        <div className="border-b border-oat px-3 pt-2 sm:px-5">
+      {plan || (comfort?.other_answered && !comfort.mine) || comfort?.mutual?.length ? (
+        <div className="flex flex-col gap-2 border-b border-oat px-3 py-2 sm:px-5">
           {plan ? (
-            <DatePlanBanner
-              plan={plan}
-              meId={meId}
-              otherName={other.name}
-              timeZone={timeZone}
-              onChange={(p) => {
-                setPlan(p);
-                signal({ kind: "plan" });
-              }}
-              onPlan={() => setSheet("plan")}
-              feedback={initialPlanFeedback}
-              onReport={() => setReport({})}
-              nowMs={nowMs}
-            />
+            planOpen ? (
+              <div>
+                <DatePlanBanner
+                  plan={plan}
+                  meId={meId}
+                  otherName={other.name}
+                  timeZone={timeZone}
+                  onChange={(p) => {
+                    setPlan(p);
+                    signal({ kind: "plan" });
+                  }}
+                  onPlan={() => setSheet("plan")}
+                  feedback={initialPlanFeedback}
+                  onReport={() => setReport({})}
+                  nowMs={nowMs}
+                />
+                <button
+                  type="button"
+                  onClick={() => setPlanOpen(false)}
+                  className="-mt-1 mb-1 text-xs font-medium text-mocha underline-offset-2 hover:underline"
+                >
+                  Hide plan
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setPlanOpen(true)}
+                aria-expanded={false}
+                className={cn(
+                  "flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm ring-1",
+                  plan.status === "confirmed"
+                    ? "bg-sage-soft ring-sage/50"
+                    : plan.status === "proposed"
+                      ? "bg-blush-soft ring-blush"
+                      : "bg-linen ring-oat",
+                )}
+              >
+                <CalendarHeart className="size-4 shrink-0 text-clay" aria-hidden />
+                <span className="min-w-0 flex-1 truncate">
+                  <span className="font-semibold">
+                    {plan.status === "confirmed"
+                      ? "Date confirmed"
+                      : plan.status === "proposed"
+                        ? plan.proposed_by === meId
+                          ? "Date suggested"
+                          : `${other.name} suggested a date`
+                        : "Date plan"}
+                  </span>
+                  {" · "}
+                  {new Date(plan.starts_at).toLocaleString("en-IN", {
+                    weekday: "short",
+                    day: "numeric",
+                    month: "short",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    timeZone,
+                  })}
+                </span>
+                <span className="shrink-0 text-xs font-semibold text-clay">
+                  {plan.status === "proposed" && plan.proposed_by !== meId
+                    ? "Reply"
+                    : "View"}
+                </span>
+                <ChevronDown className="size-4 shrink-0 text-mocha" aria-hidden />
+              </button>
+            )
           ) : null}
           {comfort?.other_answered && !comfort.mine ? (
             <button
               type="button"
               onClick={() => setSheet("comfort")}
-              className="mb-2 flex w-full items-center gap-3 rounded-2xl bg-sage-soft px-4 py-3 text-left text-sm ring-1 ring-sage/50"
+              className="flex w-full items-center gap-2.5 rounded-xl bg-sage-soft px-3 py-2 text-left text-sm ring-1 ring-sage/50"
             >
-              <HeartHandshake
-                className="size-5 shrink-0 text-clay"
-                aria-hidden
-              />
-              <span>
-                <span className="font-semibold">
-                  {other.name} did a Comfort check.
-                </span>{" "}
-                Do yours to see what you&rsquo;re both comfortable with.
+              <HeartHandshake className="size-4 shrink-0 text-clay" aria-hidden />
+              <span className="min-w-0 flex-1 truncate">
+                <span className="font-semibold">{other.name} did a Comfort check.</span>{" "}
+                Do yours
               </span>
+            </button>
+          ) : null}
+          {comfort?.mutual?.length ? (
+            <button
+              type="button"
+              onClick={() => setSheet("comfort")}
+              className="flex w-full flex-wrap items-center gap-1.5 rounded-xl bg-sage-soft/60 px-3 py-2 text-left"
+              aria-label={`You both said yes to: ${comfort.mutual.map(comfortLabel).join(", ")}. Open Comfort check`}
+            >
+              <span className="text-xs font-semibold text-sage-deep" aria-hidden>
+                You both said yes:
+              </span>
+              {comfort.mutual.slice(0, 3).map((k) => (
+                <ConsentChip key={k} state="yes" className="py-0.5 text-xs">
+                  {comfortLabel(k)}
+                </ConsentChip>
+              ))}
+              {comfort.mutual.length > 3 ? (
+                <span className="text-xs font-medium text-sage-deep" aria-hidden>
+                  +{comfort.mutual.length - 3} more
+                </span>
+              ) : null}
             </button>
           ) : null}
         </div>

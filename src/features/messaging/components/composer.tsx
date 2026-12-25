@@ -165,6 +165,11 @@ export function Composer(p: ComposerProps) {
 
   return (
     <div className="border-t border-oat bg-cream pt-2">
+      {!p.replyTo && !notice ? (
+        <p className="mb-1.5 px-1 text-xs text-mocha">
+          Never send money or bank details to someone you haven&rsquo;t met.
+        </p>
+      ) : null}
       {p.replyTo ? (
         <div className="mb-2 flex items-center gap-3 rounded-2xl bg-linen px-3 py-2 text-sm ring-1 ring-oat">
           <div className="min-w-0 flex-1 border-l-4 border-clay pl-2">

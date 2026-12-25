@@ -20,6 +20,16 @@
   --color-mocha: #6e5f58;
   --color-alert: #b5413b;
 
+  /* Hearth additions (Dec 2026). Text pairs checked: sage-deep on sage-soft 4.8:1,
+     plum on plum-soft 9.2:1, clay-deep on amber-soft 5.5:1, mocha on stone-soft 5.2:1.
+     Amber is for glow, blush and accents only (not text). */
+  --color-amber: #e9a55b;
+  --color-amber-soft: #f8e3c6;
+  --color-plum: #4a3340;
+  --color-plum-soft: #efe3ea;
+  --color-sage-deep: #4f6b47;
+  --color-stone-soft: #eee8e3;
+
   --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
   --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -8,7 +8,7 @@ import {
   Sparkles,
   BadgeCheck,
 } from "lucide-react";
-import { AffectionBadge, Chip } from "@/components/ui/primitives";
+import { Chip } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
 import {
   cuddleStyleText,
@@ -92,13 +92,7 @@ export function ProfileView({
           </section>
         ) : null}
 
-        {affectionBadges.length ? (
-          <div className="flex flex-wrap gap-2" aria-label="Affection profile">
-            {affectionBadges.map((b) => (
-              <AffectionBadge key={b}>{b}</AffectionBadge>
-            ))}
-          </div>
-        ) : null}
+        {affectionBadges.length ? <ClosenessTable a={a} /> : null}
 
         {card.prompts[0] ? (
           <Prompt q={card.prompts[0].question} a={card.prompts[0].answer} />
@@ -213,5 +207,69 @@ function PhotoCarousel({ card }: { card: ProfileCard }) {
         </>
       ) : null}
     </div>
+  );
+}
+
+type Affection = NonNullable<ProfileCard["affection"]>;
+
+function Scale({ value, low, high }: { value: number; low: string; high: string }) {
+  const word = value <= 2 ? low : value >= 4 ? high : "Somewhere in between";
+  return (
+    <span className="flex items-center gap-2">
+      <span className="flex gap-1" aria-hidden>
+        {[1, 2, 3, 4, 5].map((i) => (
+          <span
+            key={i}
+            className={cn(
+              "size-2 rounded-full",
+              i <= value ? "bg-clay" : "bg-oat",
+            )}
+          />
+        ))}
+      </span>
+      <span className="text-sm text-mocha">
+        {word}
+        <span className="sr-only"> ({value} of 5)</span>
+      </span>
+    </span>
+  );
+}
+
+/** "How I like to be close": the affection profile as rows, quicker to read than a cloud of tags. */
+function ClosenessTable({ a }: { a: Affection | null }) {
+  if (!a) return null;
+  const rows: { label: string; value: ReactNode }[] = [];
+  const style = cuddleStyleText(a.cuddle_style);
+  if (style) rows.push({ label: "Cuddle style", value: style });
+  const pace = paceText(a.pace);
+  if (pace) rows.push({ label: "Pace", value: pace });
+  if (a.touch_comfort)
+    rows.push({
+      label: "Cuddles",
+      value: <Scale value={a.touch_comfort} low="A little goes a long way" high="Can't get enough" />,
+    });
+  if (a.public_affection)
+    rows.push({
+      label: "Holding hands in public",
+      value: <Scale value={a.public_affection} low="Keep it private" high="Love it" />,
+    });
+  if (a.love_languages?.length)
+    rows.push({ label: "Feels cared for through", value: a.love_languages.map(loveLanguageText).join(", ") });
+  if (!rows.length) return null;
+  return (
+    <section aria-labelledby="closeness" className="rounded-[var(--radius-card)] bg-linen px-4 py-3 ring-1 ring-oat">
+      <h3 id="closeness" className="font-display text-lg font-semibold">
+        How I like to be close
+      </h3>
+      <dl className="mt-1 divide-y divide-oat">
+        {rows.map((r) => (
+          <div key={r.label} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5">
+            <dt className="font-display text-[0.95rem]">{r.label}</dt>
+            <dd className="text-right text-sm font-medium">{r.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-1 text-xs text-mocha">A starting point, not a promise. Always ask in the moment.</p>
+    </section>
   );
 }
