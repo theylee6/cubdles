@@ -1035,11 +1035,11 @@ export function Chat({
                                 ? "rounded-2xl"
                                 : mine
                                   ? cn(
-                                      "rounded-3xl bg-clay px-4 py-2.5 text-cream",
+                                      "rounded-3xl bg-[linear-gradient(160deg,#b45c40,#a04f37)] px-4 py-2.5 text-cream shadow-[0_4px_14px_rgb(160_79_55/0.22)]",
                                       lastInRun && "rounded-br-lg",
                                     )
                                   : cn(
-                                      "rounded-3xl bg-linen px-4 py-2.5 text-cocoa ring-1 ring-oat",
+                                      "rounded-3xl bg-white px-4 py-2.5 text-cocoa shadow-[0_2px_10px_rgb(46_37_34/0.07)] ring-1 ring-oat/70",
                                       lastInRun && "rounded-bl-lg",
                                     ),
                             m.status === "sending" && "opacity-70",

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { BdMark } from "@/components/brand";
+import { BdMascot } from "@/components/brand";
 import { Button, buttonClasses } from "@/components/ui/button";
 import type { ProfileCard } from "../types";
 
@@ -28,30 +28,39 @@ export function MatchDialog({
       ref={ref}
       onClose={onClose}
       aria-labelledby="match-title"
-      className="m-auto w-[min(92vw,420px)] rounded-[var(--radius-sheet)] bg-cream p-0 text-cocoa shadow-[var(--shadow-float)] backdrop:bg-cocoa/40 backdrop:backdrop-blur-sm"
+      className="m-auto w-[min(92vw,420px)] overflow-hidden rounded-[var(--radius-sheet)] bg-night p-0 text-cream-text shadow-[var(--shadow-float)] backdrop:bg-night/60 backdrop:backdrop-blur-sm"
     >
       {card ? (
-        <div className="flex flex-col items-center gap-5 px-6 py-10 text-center">
-          <BdMark className="size-16 motion-safe:animate-[pulse_2s_ease-in-out_1]" />
-          <h2 id="match-title" className="text-3xl">
-            It&rsquo;s a match
+        <div className="relative flex flex-col items-center gap-5 px-6 pb-8 pt-10 text-center">
+          <div aria-hidden className="pointer-events-none absolute left-1/2 top-10 h-44 w-72 -translate-x-1/2 rounded-full bg-amber/40 blur-[60px]" />
+          <BdMascot className="relative w-48 text-cream-text" blanket={false} />
+          <h2 id="match-title" className="relative text-4xl font-light">
+            You both said <span className="text-amber">yes</span>.
           </h2>
-          <p className="text-mocha">
-            You and {card.display_name} both said yes. Say hello whenever
-            you&rsquo;re ready.
+          <p className="relative text-cream-text/80">
+            You and {card.display_name} can talk now. Try a Comfort check in the
+            chat to see what you&rsquo;re both happy with, privately.
           </p>
           <div className="flex w-full flex-col gap-3">
             <Link
               href={
                 card.match_id ? `/app/matches/${card.match_id}` : "/app/matches"
               }
-              className={buttonClasses("primary", "lg", "w-full")}
+              className={buttonClasses(
+                "primary",
+                "lg",
+                "w-full bg-amber text-night shadow-[0_12px_32px_rgb(242_166_90/0.35)] hover:bg-amber-soft",
+              )}
             >
               {card.match_id
                 ? `Message ${card.display_name ?? "them"}`
                 : "Go to matches"}
             </Link>
-            <Button variant="ghost" onClick={onClose}>
+            <Button
+              variant="ghost"
+              onClick={onClose}
+              className="text-cream-text hover:bg-night-2"
+            >
               Keep discovering
             </Button>
           </div>

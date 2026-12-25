@@ -23,12 +23,17 @@
   /* Hearth additions (Dec 2026). Text pairs checked: sage-deep on sage-soft 4.8:1,
      plum on plum-soft 9.2:1, clay-deep on amber-soft 5.5:1, mocha on stone-soft 5.2:1.
      Amber is for glow, blush and accents only (not text). */
-  --color-amber: #e9a55b;
+  --color-amber: #f2a65a;
   --color-amber-soft: #f8e3c6;
   --color-plum: #4a3340;
   --color-plum-soft: #efe3ea;
   --color-sage-deep: #4f6b47;
   --color-stone-soft: #eee8e3;
+  /* "After dark": evening scenes lit by a lamp. Cream-text on night 15:1, amber on night 8.1:1,
+     night on amber 8.1:1. */
+  --color-night: #2a1b24;
+  --color-night-2: #3a2631;
+  --color-cream-text: #fbf1e4;
 
   --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
   --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
@@ -86,4 +91,12 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Mascot: a slow sleepy breath and a heart that floats. Off when the person prefers less motion. */
+@keyframes cub-breathe { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-3px) } }
+@keyframes cub-float { 0%, 100% { transform: translateY(0) scale(1) } 50% { transform: translateY(-6px) scale(1.08) } }
+@media (prefers-reduced-motion: no-preference) {
+  .cub-breathe { animation: cub-breathe 4.5s ease-in-out infinite; transform-box: fill-box; }
+  .cub-float { animation: cub-float 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 }

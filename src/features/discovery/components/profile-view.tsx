@@ -55,13 +55,15 @@ export function ProfileView({
       )}
     >
       <PhotoCarousel card={card} />
-      <div className="flex flex-col gap-5 p-5 sm:p-6">
+      {/* The details sit on a "blanket" pulled up over the photo, with a stitched edge. */}
+      <div className="relative -mt-8 flex flex-col gap-5 rounded-t-[2rem] bg-cream p-5 pt-4 sm:p-6 sm:pt-5">
+        <div aria-hidden className="mx-auto mb-1 h-0 w-[calc(100%-1rem)] border-t-2 border-dashed border-clay/40" />
         <header className="flex flex-col gap-1">
-          <h2 className="text-3xl">
+          <h2 className="text-4xl font-light leading-none">
             {card.display_name}
             {card.age ? <span className="text-mocha">, {card.age}</span> : null}
             {card.verified ? (
-              <span className="ml-2 inline-flex translate-y-[-3px] items-center gap-1 rounded-full bg-sage-soft px-2.5 py-0.5 align-middle font-sans text-xs font-medium text-cocoa">
+              <span className="ml-2 inline-flex translate-y-[-5px] items-center gap-1 rounded-full bg-sage-soft px-2.5 py-0.5 align-middle font-sans text-xs font-semibold text-sage-deep">
                 <BadgeCheck className="size-3.5" aria-hidden /> Verified
               </span>
             ) : null}

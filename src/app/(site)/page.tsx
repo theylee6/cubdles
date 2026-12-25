@@ -2,9 +2,8 @@ import {
   HeartHandshake,
   MessageCircleHeart,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
-import { BdMark } from "@/components/brand";
+import { BdMascot } from "@/components/brand";
 import {
   MugIllustration,
   PillowsIllustration,
@@ -22,78 +21,83 @@ import {
 export default function HomePage() {
   return (
     <>
-      {/* Hero */}
-      <section className="relative overflow-hidden">
+      {/* Hero: an evening scene lit by a lamp */}
+      <section className="relative overflow-hidden bg-night text-cream-text">
         <div
           aria-hidden
-          className="pointer-events-none absolute -right-48 -top-56 size-[30rem] rounded-full bg-amber/20 blur-[110px] sm:-right-32 sm:-top-40 sm:size-[34rem] sm:bg-amber/35"
+          className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-amber/30 blur-[70px]"
         />
-        <Container className="relative grid items-center gap-12 pb-20 pt-12 sm:pt-20 lg:grid-cols-[1.05fr_1fr]">
-          <div className="flex flex-col gap-7">
-            <Eyebrow>Dating, but cozier</Eyebrow>
-            <h1 className="text-balance text-[2.6rem] leading-[1.05] text-cocoa sm:text-6xl">
-              For people who&rsquo;d rather be held than swiped&nbsp;past.
+        <div
+          aria-hidden
+          className="pointer-events-none absolute bottom-0 left-1/2 h-80 w-[40rem] -translate-x-1/2 rounded-full bg-amber/35 blur-[100px] lg:left-[72%]"
+        />
+        <Container className="relative grid items-end gap-6 pt-10 sm:pt-16 lg:grid-cols-[1.1fr_1fr] lg:gap-12">
+          <div className="flex flex-col gap-6 pb-4 lg:pb-28">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber">
+              Dating, but cozier
+            </p>
+            <h1 className="text-balance text-[2.9rem] font-light leading-[1.02] sm:text-7xl">
+              For people who&rsquo;d rather be{" "}
+              <span className="text-amber">held</span> than swiped&nbsp;past.
             </h1>
-            <p className="max-w-xl text-pretty text-lg leading-relaxed text-mocha">
+            <p className="max-w-lg text-pretty text-lg leading-relaxed text-cream-text/80">
               Cubdles (said &ldquo;cuddles&rdquo;) matches you on how you like
               to be close: slow mornings, sofa nights, hand-holding, the pace
-              that feels right. Say it early and kindly, and meet people who
-              feel the same.
+              that feels right.
             </p>
-            <div className="flex flex-wrap gap-3">
-              <ButtonLink href="/join" size="lg">
-                Join Cubdles
+            <div className="flex flex-wrap items-center gap-3">
+              <ButtonLink
+                href="/join"
+                size="lg"
+                className="bg-amber text-night shadow-[0_12px_32px_rgb(242_166_90/0.4)] hover:bg-amber-soft"
+              >
+                Join Cubdles, it&rsquo;s free
               </ButtonLink>
-              <ButtonLink href="/how-it-works" variant="secondary" size="lg">
+              <ButtonLink
+                href="/how-it-works"
+                variant="ghost"
+                size="lg"
+                className="text-cream-text hover:bg-night-2"
+              >
                 How it works
               </ButtonLink>
             </div>
-            <ul className="flex flex-col gap-2.5 text-sm font-medium text-cocoa" aria-label="Our promise">
-              {[
-                "Free to join. Adults 18+ only.",
-                "Every photo is checked by a person.",
-                "Messages open only after you both say yes.",
-              ].map((t) => (
-                <li key={t} className="flex items-center gap-2.5">
-                  <ShieldCheck className="size-5 shrink-0 text-plum" strokeWidth={1.75} aria-hidden />
-                  {t}
-                </li>
-              ))}
-            </ul>
           </div>
+          <BdMascot className="mx-auto -mb-2 w-[min(88%,26rem)] text-cream-text" />
+        </Container>
+        <svg
+          aria-hidden
+          viewBox="0 0 390 40"
+          preserveAspectRatio="none"
+          className="relative -mt-6 block h-10 w-full text-cream"
+        >
+          <path d="M0 18C65 2 130 34 195 18S325 2 390 18V40H0Z" fill="currentColor" />
+        </svg>
+      </section>
 
-          <figure
-            aria-label="Example of a Cubdles profile"
-            className="relative mx-auto w-full max-w-md rounded-[var(--radius-sheet)] bg-white p-5 shadow-[var(--shadow-float)] ring-1 ring-oat sm:p-6"
-          >
-            <figcaption className="mb-4 text-[11px] font-medium uppercase tracking-[0.14em] text-mocha">
-              Example profile
-            </figcaption>
-            <div className="flex items-center gap-3">
-              <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-amber-soft font-display text-xl font-semibold text-clay-deep ring-2 ring-amber">
-                M
-              </span>
-              <div>
-                <p className="font-display text-xl font-semibold text-cocoa">Meera, 29</p>
-                <p className="text-sm text-mocha">Bengaluru · Photo verified · Long-term</p>
-              </div>
-            </div>
-            <p className="mt-4 font-display text-lg leading-snug text-cocoa">
-              &ldquo;My ideal lazy Sunday: chai, a long book, someone&rsquo;s shoulder.&rdquo;
-            </p>
-            <dl className="mt-4 divide-y divide-oat rounded-[var(--radius-card)] bg-linen px-4 py-1 text-sm">
-              {[
-                ["Cuddle style", "Little spoon"],
-                ["Pace", "Slow & steady"],
-                ["Cuddles", "Can’t get enough"],
-              ].map(([k, v]) => (
-                <div key={k} className="flex items-center justify-between gap-4 py-2">
-                  <dt className="font-display">{k}</dt>
-                  <dd className="font-medium">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </figure>
+      {/* Our promise */}
+      <section aria-labelledby="promise" className="pb-6 pt-10">
+        <Container className="max-w-3xl">
+          <h2 id="promise" className="text-3xl sm:text-4xl">
+            Our promise
+          </h2>
+          <ol className="mt-4">
+            {[
+              "A person checks every photo before anyone sees it.",
+              "Nobody can message you until you both say yes.",
+              "Report, block or share your date from any chat, any time.",
+            ].map((t, i) => (
+              <li
+                key={t}
+                className="flex items-baseline gap-5 border-t-2 border-dashed border-oat py-4 text-lg font-medium"
+              >
+                <span className="font-display text-2xl text-clay" aria-hidden>
+                  0{i + 1}
+                </span>
+                {t}
+              </li>
+            ))}
+          </ol>
         </Container>
       </section>
 
@@ -269,17 +273,22 @@ export default function HomePage() {
       {/* Final CTA */}
       <section className="pb-8 pt-12">
         <Container>
-          <div className="flex flex-col items-center gap-6 rounded-[var(--radius-sheet)] bg-[linear-gradient(180deg,#F6E4DC,#FBF7F2)] px-6 py-16 text-center ring-1 ring-blush/60">
-            <BdMark className="size-14" />
-            <h2 className="text-balance text-3xl sm:text-4xl">
+          <div className="relative flex flex-col items-center gap-6 overflow-hidden rounded-[var(--radius-sheet)] bg-night px-6 pb-0 pt-16 text-center text-cream-text">
+            <div aria-hidden className="pointer-events-none absolute bottom-0 left-1/2 h-56 w-[30rem] -translate-x-1/2 rounded-full bg-amber/35 blur-[80px]" />
+            <h2 className="relative text-balance text-3xl font-light sm:text-5xl">
               Someone out there is also a little spoon.
             </h2>
-            <p className="max-w-lg text-lg text-mocha">
+            <p className="relative max-w-lg text-lg text-cream-text/80">
               Join free, take your time, and see who feels like home.
             </p>
-            <ButtonLink href="/join" size="lg">
-              <Sparkles className="size-4" aria-hidden /> Join Cubdles
+            <ButtonLink
+              href="/join"
+              size="lg"
+              className="relative bg-amber text-night shadow-[0_12px_32px_rgb(242_166_90/0.4)] hover:bg-amber-soft"
+            >
+              Join Cubdles
             </ButtonLink>
+            <BdMascot className="relative mt-4 w-64 text-cream-text sm:w-80" />
           </div>
         </Container>
       </section>
